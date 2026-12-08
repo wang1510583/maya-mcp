@@ -3,6 +3,7 @@ import json
 import math
 import re
 from types import SimpleNamespace
+from maya_agent.rigs.custom_body import targets as target_tools
 from . import PARTS,VERSION
 
 
@@ -86,7 +87,7 @@ def capture(data,general_root=None):
                     if not all(math.isfinite(v) for v in matrix):
                         raise ValueError('采样帧 {} 的目标矩阵不是有限数值：{}'.format(frame,sample['node']))
                     tm=om.MTransformationMatrix(om.MMatrix(matrix));scale=tm.scale(om.MSpace.kWorld)
-                    if min(scale)<=0 or max(scale)-min(scale)>1e-5 or max(abs(v) for v in tm.shear(om.MSpace.kWorld))>1e-5:
+                    if not target_tools.is_positive_uniform(scale, tm.shear(om.MSpace.kWorld)):
                         raise ValueError('动画存在非均匀/负缩放或剪切：'+sample['node'])
                     poses.append(dict(matrix=matrix,rotation=list(tm.rotation(asQuaternion=True).asMatrix()),
                                       pivot=c.xform(sample['node'],q=True,ws=True,rp=True)))
@@ -107,7 +108,7 @@ def root_reference(namespace,parent,motion,animated,name='general_root_reference
         rotation=pose_preserving_euler(rotation,previous)
         previous=rotation
         scale=tm.scale(om.MSpace.kWorld)
-        if min(scale)<=0 or max(scale)-min(scale)>1e-5 or max(abs(v) for v in tm.shear(om.MSpace.kWorld))>1e-5:
+        if not target_tools.is_positive_uniform(scale, tm.shear(om.MSpace.kWorld)):
             raise ValueError('通用根控制器存在非均匀/负缩放或剪切。')
         values=matrix[12:15]+[math.degrees(v) for v in rotation]+list(scale)
         for attr,value in zip([p+a for p in ('translate','rotate','scale') for a in 'XYZ'],values):
@@ -321,6 +322,11 @@ def build(parts,namespace='customCharacter',general_root=None,chest_follow=None,
                     skipped=[k for k in PARTS if k not in built],reference_body=reference,
                     original_animation_backups=[t.backup for t in transfers],spaces=spaces,space_root=space_root,hierarchy=hierarchy)
         result['general_root']=general_root
+        for kind in ('leg','arm','shoulder'):
+            sides = [kind+'_L', kind+'_R']
+            if all(side in data for side in sides):
+                result['mirror_anchors'] = [list(data[side]['motion'][frame][0]['pivot']) for side in sides]
+                break
         result['pose_tolerance']=pose_tolerance
         result['compatible_inputs']={key:dict(backup=transfer.backup,
                     start_frame=item['frames'][0],end_frame=item['frames'][-1])

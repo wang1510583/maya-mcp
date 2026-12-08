@@ -24,12 +24,18 @@ _FINGER_PROFILE = (
     (1.667393, 1.566432, 2.170796, .488309),
     (1.390985, 1.302608, 1.736231, .479335),
 )
-_PROFILE_VERSION = 6
+_PROFILE_VERSION = 8
 _COLOR_LINK = '.boxPreviewShadingGroup'
 
 
 def _path(c, node):
     matches = c.ls(node, long=True) if node else []
+    if not matches and node and node.startswith('|'):
+        # Saved absolute paths can become stale when an existing rig is
+        # grouped. Match its entire old hierarchy below the new parent.
+        leaf = node.rsplit('|', 1)[-1]
+        matches = [path for path in c.ls(':' + leaf.lstrip(':'), long=True) or []
+                   if path.endswith(node)]
     return matches[0] if matches and len(matches) == 1 else None
 
 
@@ -182,16 +188,19 @@ def _ground_plane(c, om, rig):
     return None
 
 
-def _fit_ground(center, axes, dimensions, ground):
+def _fit_ground(center, vertical, depth, ground):
     origin, normal = ground
-    half_extent = sum(abs(axis * normal) * size * .5 for axis, size in zip(axes, dimensions))
-    clearance = (center - origin) * normal - half_extent
-    return center + normal * max(0.0, -clearance)
+    # Foot boxes are built with their thickness axis perpendicular to the ring.
+    # Reduce the bottom half only by keeping the original top face fixed.
+    removed = min(depth, max(0.0, depth * .5 - (center - origin) * normal))
+    return center + vertical * (removed * .5), depth - removed
 
 
 def _box(c, om, group, segment, scale, up_axis, forward, ground=None):
     key, kind, index, driver, matrix, point, previous, following, count, chain_index = segment
     foot = kind == 'leg' and index >= 2
+    if foot and ground is not None:
+        up_axis = ground[1]
     direction = (following - point if following is not None else
                  point - previous if previous is not None else om.MVector(list(matrix)[:3]))
     if foot:
@@ -199,8 +208,14 @@ def _box(c, om, group, segment, scale, up_axis, forward, ground=None):
     length = direction.length()
     if length < 1e-6:
         direction = om.MVector(list(matrix)[:3])
+        if foot:
+            direction -= up_axis * (direction * up_axis)
     if direction.length() < 1e-6:
         direction = om.MVector(1, 0, 0)
+        if foot:
+            if abs(direction * up_axis) > .95:
+                direction = om.MVector(0, 0, 1)
+            direction -= up_axis * (direction * up_axis)
     axis = direction.normal()
     if length < 1e-6 or (following is None and previous is None):
         length = scale * .80
@@ -236,9 +251,12 @@ def _box(c, om, group, segment, scale, up_axis, forward, ground=None):
         length_factor = .56592 / .68
     if foot and index == 2:
         length_factor = 1.705068
-    sizes = (length * .94 * length_factor, width, depth)
     if foot and ground is not None:
-        center = _fit_ground(center, (axis, up, cross), sizes, ground)
+        center, depth = _fit_ground(center, cross, depth, ground)
+        if depth <= 1e-6:
+            # No part of this box is above the ring in the current pose.
+            return
+    sizes = (length * .94 * length_factor, width, depth)
     world = om.MMatrix([*axis, 0, *up, 0, *cross, 0, *center, 1])
     dimensions = [om.MDistance.internalToUI(value) for value in sizes]
     follower = c.createNode('transform', name=key + '_boxFollow', parent=group)

@@ -185,6 +185,24 @@ class IntegratedWindow(QtWidgets.QDialog):
             self.message('已安全过滤 '+str(len(result))+' 个控制器；请检查帧间运动。Ctrl+Z 可撤销。')
             return result
         euler_button.clicked.connect(lambda:self.safe(filter_rotation));layout.addWidget(euler_button)
+        mirror_button=QtWidgets.QPushButton('镜像 Pose',self)
+        mirror_button.setToolTip('头、颈、胸、脊柱和胯在自身左右镜像。四肢和已配对的通用部件镜像到对侧，同时选择一对可交换姿态。支持混选，Ctrl+Z 整体撤销。')
+        def mirror_pose():
+            from .mirror_pose import mirror_selected
+            count,skipped=mirror_selected()
+            message='已镜像 {} 个控制器的当前姿态。Ctrl+Z 可撤销。'.format(count)
+            if skipped:
+                message+=' 已跳过未配对的选择：'+'、'.join(n.rsplit('|',1)[-1] for n in skipped)
+            self.message(message)
+        mirror_row=QtWidgets.QHBoxLayout()
+        mirror_button.clicked.connect(lambda:self.safe(mirror_pose));mirror_row.addWidget(mirror_button)
+        pair_button=QtWidgets.QPushButton('添加镜像',self)
+        pair_button.setToolTip('选择同一角色的两个通用部件或其控制器，建立双向镜像配对。重新配对会替换这两个部件的旧配对。')
+        def add_mirror():
+            from .generic_mirror import register_selected
+            self.message(register_selected())
+        pair_button.clicked.connect(lambda:self.safe(add_mirror));mirror_row.addWidget(pair_button)
+        layout.addLayout(mirror_row)
         bip_button=QtWidgets.QPushButton('导入 Max BIP 动画…',self)
         def open_bip():
             from maya_agent.rigs.bip_retarget_ui import show_ui

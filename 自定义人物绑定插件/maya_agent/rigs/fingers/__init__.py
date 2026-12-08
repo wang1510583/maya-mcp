@@ -129,4 +129,5 @@ def build(item, targets, namespace, side):
     c.currentTime(current)
     return dict(root=root,namespace=namespace,version=VERSION,side=side,controls=controls,
                 zero_controls=controls.copy(),native_zero=True,follows_wrist=True,wrist=item['topology']['wrist'],
+                mirror_wrist_frame=list(item['wrist_motion'][current]),
                 chains=item['topology']['chains'],target_mapping=mappings,joints=[],nodes=c.ls(namespace+':*'))

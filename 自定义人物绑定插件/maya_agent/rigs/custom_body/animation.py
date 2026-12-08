@@ -7,6 +7,7 @@ All curve/node edits participate in the caller's single undo chunk.
 import json
 import math
 
+from . import targets
 from .targets import CHANNELS
 
 
@@ -101,8 +102,7 @@ class Transfer:
                     scale = tm.scale(om.MSpace.kWorld)
                     # Scale curves remain connected to the originals, including animated parents.
                     # Their values can change; parent-constraint fitting still requires rigid frames.
-                    if (min(scale) <= 0 or max(scale)-min(scale) > 1e-5
-                            or max(abs(v) for v in tm.shear(om.MSpace.kWorld)) > 1e-5):
+                    if not targets.is_positive_uniform(scale, tm.shear(om.MSpace.kWorld)):
                         raise ValueError('采样帧 {} 存在非均匀/非正缩放或剪切，未替换动画：{}'.format(frame, sample['node']))
                     euler = tm.rotation(asQuaternion=True).asEulerRotation()
                     if previous[index] is not None:

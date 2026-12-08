@@ -4,6 +4,13 @@ import math
 CHANNELS = tuple(channel + axis for channel in ('translate', 'rotate') for axis in 'XYZ')
 
 
+def is_positive_uniform(scale, shear):
+    """Allow small decomposition and import errors at any supported scale."""
+    return (all(math.isfinite(v) and v > 0 for v in scale)
+            and math.isclose(min(scale), max(scale), rel_tol=1e-6, abs_tol=1e-5)
+            and all(math.isfinite(v) and abs(v) <= 1e-5 for v in shear))
+
+
 def ordered_selection():
     import maya.cmds as c
     if not c.selectPref(query=True, trackSelectionOrder=True):
@@ -79,7 +86,7 @@ def inspect(names, allow_animation=False, minimum_count=2, allow_parent_drivers=
         tm = om.MTransformationMatrix(matrix)
         # Parent constraints are predictable on rigid / positive uniformly scaled frames.
         scale, shear = tm.scale(om.MSpace.kWorld), tm.shear(om.MSpace.kWorld)
-        if min(scale) <= 0 or max(scale)-min(scale) > 1e-5 or any(abs(v) > 1e-5 for v in shear):
+        if not is_positive_uniform(scale, shear):
             raise ValueError('目标世界变换存在非均匀/负缩放或剪切，请先整理：' + node)
         rotation = tm.rotation(asQuaternion=True)
         euler = rotation.asEulerRotation()

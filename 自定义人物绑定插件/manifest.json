@@ -1,5 +1,5 @@
 {
-  "integrated_version": "1.28.6",
+  "integrated_version": "1.28.14",
   "body_version": "1.4.7",
   "files": [
     {
@@ -144,8 +144,8 @@
     },
     {
       "path": "maya_agent/rigs/custom_body/animation.py",
-      "bytes": 12578,
-      "sha256": "e1d3e5901bad4c70cfdc095191f0878170d6154cf9d3431a0c4b679a0ca46f9a"
+      "bytes": 12531,
+      "sha256": "d2e75998d60197100d2e1910cc42dc55c35cdabcffe071b16262be454486833f"
     },
     {
       "path": "maya_agent/rigs/custom_body/builder.py",
@@ -244,8 +244,8 @@
     },
     {
       "path": "maya_agent/rigs/custom_body/targets.py",
-      "bytes": 10879,
-      "sha256": "9d67e20a538285ba16f51d5ca69921c056d4e7d1c75a292f3d7cf809c0e2eacd"
+      "bytes": 11164,
+      "sha256": "b3e872affa38dffbfd57818a0854b8fe1b04d83b87d48c426fdb41d7018b9b9c"
     },
     {
       "path": "maya_agent/rigs/custom_body/topology.py",
@@ -274,8 +274,8 @@
     },
     {
       "path": "maya_agent/rigs/fingers/__init__.py",
-      "bytes": 7931,
-      "sha256": "ca8c569e0d6d0a1a25b52bfe78d9599c477653371211e92616c56493452c16fe"
+      "bytes": 8003,
+      "sha256": "fbe78dac418c48ab610a4f78f4ab6f08a6b360c63832e97aa0b67a37f4d13164"
     },
     {
       "path": "maya_agent/rigs/fingers/README.md",
@@ -294,8 +294,8 @@
     },
     {
       "path": "maya_agent/rigs/foot_space.py",
-      "bytes": 5773,
-      "sha256": "8962af3cd06ed6719a4d45b4c9ff0f20445f314fb80695587f5f0b5ece3ff0f7"
+      "bytes": 5874,
+      "sha256": "a8fe4538b939ec15309dcaa04f75a5315a95a030ad7dd79932f16a8724eaa152"
     },
     {
       "path": "maya_agent/rigs/foot_translation.py",
@@ -304,8 +304,8 @@
     },
     {
       "path": "maya_agent/rigs/head_knee_space.py",
-      "bytes": 3251,
-      "sha256": "aae6704dabf024e9eb6033265c33d14c4656e7438e9b22079a3f52e9b6f725c3"
+      "bytes": 6898,
+      "sha256": "7c4bd5307b318323692412cfc8134a41ef9efc6caa6e995d8a65bb6ec27f549b"
     },
     {
       "path": "maya_agent/rigs/head_neck/__init__.py",
@@ -329,8 +329,8 @@
     },
     {
       "path": "maya_agent/rigs/integrated/__init__.py",
-      "bytes": 1319,
-      "sha256": "be4188aa56b15dc107e3934f2c9446aa3079fffab4a6aade269e42d7b8a16860"
+      "bytes": 1320,
+      "sha256": "b0b06bb13132e318650d477cb5b9fce3d1881e8d3a4a0feecefd223d1b445bb7"
     },
     {
       "path": "maya_agent/rigs/integrated/attachments.py",
@@ -339,13 +339,13 @@
     },
     {
       "path": "maya_agent/rigs/integrated/box_preview.py",
-      "bytes": 19790,
-      "sha256": "4a62691676eb2a41e7ceba375f216844d3e3cd70b38c6a892f00054abea1bea0"
+      "bytes": 20663,
+      "sha256": "b33d18a427331163a15695ad53a23e717c8472a70ebf740e08779370356fd3e6"
     },
     {
       "path": "maya_agent/rigs/integrated/builder.py",
-      "bytes": 27327,
-      "sha256": "b2a371bc8f4aeb4fde1985ff4b8e487842cbf0878655e852cdb1fdd478cdc34b"
+      "bytes": 27613,
+      "sha256": "6ae9bf6c42e67fc3722140cf7363c9483439ec7f010ac25f1d9f381b3048a006"
     },
     {
       "path": "maya_agent/rigs/integrated/display.py",
@@ -366,6 +366,11 @@
       "path": "maya_agent/rigs/integrated/generic_keys.py",
       "bytes": 2323,
       "sha256": "a32f58b85a4718de4e3464732bdaedb241466010f5e593e434132049dba0f3db"
+    },
+    {
+      "path": "maya_agent/rigs/integrated/generic_mirror.py",
+      "bytes": 8375,
+      "sha256": "659716db949e6c583738307bba60fb7651634429890e66848090d6fb5d78de2a"
     },
     {
       "path": "maya_agent/rigs/integrated/generic_objects.py",
@@ -398,9 +403,14 @@
       "sha256": "30e8bb753b1e755be65e43aeb801089856e7d59b8a2bdf1f8e4db472fafb5933"
     },
     {
+      "path": "maya_agent/rigs/integrated/mirror_pose.py",
+      "bytes": 19425,
+      "sha256": "eaf86e106e1351221dd1d953aafd3fcf6c6af847cef8baa456a98b64b2f34643"
+    },
+    {
       "path": "maya_agent/rigs/integrated/README.md",
-      "bytes": 87511,
-      "sha256": "2d1e78bce584c5bd9b3829c61c084693938e193c31b1f9399a75d5b8b779f7b3"
+      "bytes": 89441,
+      "sha256": "0f9af8b61800565a8a8e9621f3eeb97d89d8fb6bccd2f80d247c301bcdc3b356"
     },
     {
       "path": "maya_agent/rigs/integrated/shoulder.py",
@@ -419,8 +429,8 @@
     },
     {
       "path": "maya_agent/rigs/integrated/ui.py",
-      "bytes": 31922,
-      "sha256": "62748af8845144cf278020c2add0a677ebb5f815f2d9af418e89998069ff2d28"
+      "bytes": 33256,
+      "sha256": "7baf6f5de9951e302ec15d3cbccd7c4c8239b05b07b6a77da9604c1fec0c4eb8"
     },
     {
       "path": "maya_agent/rigs/key_companions.py",
@@ -719,8 +729,8 @@
     },
     {
       "path": "使用说明.md",
-      "bytes": 10818,
-      "sha256": "10b66c2cd2e4e47e8e5017653747cd697857715aa3213dd3bf02f348790a5569"
+      "bytes": 11915,
+      "sha256": "964410182eaec82b52fd93b37e36e70cff33b324ac1a8aecf60ed5cfb134dfee"
     },
     {
       "path": "安装手机互通.py",

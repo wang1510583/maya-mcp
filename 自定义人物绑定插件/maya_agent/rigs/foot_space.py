@@ -56,7 +56,7 @@ def switch(root,value,key=None,previous=None):
     return _switch_data(_data(root),value,key,previous,_key,'脚部')
 
 
-def _switch_data(data,value,key,previous,key_writer,label):
+def _switch_data(data,value,key,previous,key_writer,label,validation_nodes=None):
     """Match one original input beneath an existing parent-space graph."""
     import maya.cmds as c
     from . import arm_ik,live_edit
@@ -68,6 +68,7 @@ def _switch_data(data,value,key,previous,key_writer,label):
     try:
         fences=[];live_edit._fence('before',fences)
         if c.getAttr(plug)!=old:c.setAttr(plug,old)
+        joints=validation_nodes() if validation_nodes is not None else data['joints']
         source=data['source']
         destinations={}
         if c.objExists(root+'.liveAlignmentData'):
@@ -75,7 +76,7 @@ def _switch_data(data,value,key,previous,key_writer,label):
         destinations.update(data.get('destinations',{}))
         plugs=[destinations.get(source+'.'+a,source+'.'+a) for a in live_edit.TR]+[plug]
         snapshot=live_edit._snapshot(plugs);fences.append(snapshot)
-        baseline={n:c.xform(n,q=True,ws=True,m=True) for n in data['joints']}
+        baseline={n:c.xform(n,q=True,ws=True,m=True) for n in joints}
         desired=live_edit._frame(source)
         edges={p:c.connectionInfo(p,sfd=True) for p in snapshot[0] if p!=plug}
         edges={p:e for p,e in edges.items() if e}
