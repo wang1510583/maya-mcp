@@ -48,7 +48,7 @@ def _world(node, desired, destinations, solve_translation=True):
         delta=om.MVector(*[desired[12+i]-actual[i] for i in range(3)])*parent.inverse()
         for axis,value in zip('XYZ',delta):
             plug=destinations.get(node+'.translate'+axis,node+'.translate'+axis)
-            if not c.getAttr(plug,lock=True) and abs(value)>1e-9:_set(plug,c.getAttr(plug)+value)
+            if not c.getAttr(plug,lock=True) and abs(value)>1e-9:_set(plug,c.getAttr(plug)+value/zero_channels.gain(plug))
         return
     # Maya parentMatrix already includes OPM. Use the actual DAG parent before
     # applying OPM once, including master motion and native constraint spaces.
@@ -79,7 +79,7 @@ def _world(node, desired, destinations, solve_translation=True):
     for axis, value in zip('XYZ', delta):
         plug = destination('translate'+axis)
         if not c.getAttr(plug, lock=True) and abs(value)>1e-9:
-            _set(plug, c.getAttr(plug)+value)
+            _set(plug, c.getAttr(plug)+value/zero_channels.gain(plug))
 
 
 def _plan(root):
@@ -216,7 +216,7 @@ def _apply_plan(destinations,frames,zero,restore,endpoint=None):
     for node in zero:
         for attr in TR:
             plug = zero_channels.resolve(destinations.get(node+'.'+attr, node+'.'+attr))
-            value=-zero_channels.offset(plug)
+            value=zero_channels.editable(plug,0.)
             if not c.getAttr(plug, lock=True) and abs(c.getAttr(plug)-value)>1e-9:
                 _set(plug, value)
     if endpoint:
@@ -228,7 +228,7 @@ def _apply_plan(destinations,frames,zero,restore,endpoint=None):
             for i,axis in enumerate('XYZ'):
                 plug=zero_channels.resolve(destinations.get(node+'.translate'+axis,node+'.translate'+axis))
                 if not c.getAttr(plug,lock=True) and abs(matrix[12+i])>1e-9:
-                    _set(plug,c.getAttr(plug)-matrix[12+i])
+                    _set(plug,c.getAttr(plug)-matrix[12+i]/zero_channels.gain(plug))
         # Animated pivot compensation can leave a residual local translation
         # after zeroing roll channels. Solve the foot input against the actual
         # endpoint frame, retaining the frozen compensation graph unchanged.

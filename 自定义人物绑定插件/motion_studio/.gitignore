@@ -1,0 +1,11 @@
+node_modules/
+.local/
+__pycache__/
+*.pyc
+test-results/
+*.log
+*.rigmotion
+*.fbx
+*.ma
+*.mb
+.env*

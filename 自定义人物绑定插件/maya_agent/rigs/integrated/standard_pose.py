@@ -52,7 +52,7 @@ def _point(part, role, position):
     vector = (position-_position(node))*om.MMatrix(c.getAttr(node+'.parentInverseMatrix[0]'))
     for axis, delta in zip('XYZ', vector):
         plug = control+'.translate'+axis
-        c.setAttr(plug, c.getAttr(plug)+delta)
+        c.setAttr(plug, c.getAttr(plug)+delta/zero_channels.gain(plug))
 
 
 def _axes(rig):
@@ -196,7 +196,7 @@ def fit(rig):
         raise ValueError('标准姿态需要 Y 向上、角度单位为度。')
     master = live_edit._frame(rig['master_control']) if rig.get('master_control') else om.MMatrix()
     inputs = list(_inputs(rig))
-    staged = {p:-delta for _,_,p,delta in inputs}
+    staged = {p:-delta/zero_channels.gain(p) for _,_,p,delta in inputs}
     for name, mode in switch_panel.targets(rig).items():
         if not name.startswith('generic_'):
             staged[mode['plug']] = 0
@@ -211,7 +211,7 @@ def fit(rig):
         result = _world_reference(rig, master)
         for key, attr, plug, delta in inputs:
             if attr.startswith('rotate') or is_ik(key):
-                value = c.getAttr(plug)+delta
+                value = c.getAttr(plug)*zero_channels.gain(plug)+delta
                 result[key+'.'+attr] = 0. if abs(value) < 1e-9 else value
         for name, value in _floor_offsets(rig):
             result[name] += value
@@ -294,15 +294,17 @@ def restore(root):
             for attr, shift in data.get('motionDelta', {}).items():
                 name = key+'.'+attr
                 if name in values:
-                    values[name] -= shift
+                    values[name] = (values[name]-shift)/data.get('motionScale',{}).get(attr,1.)
         for key, _, _, node in world_controls(rig):
             # A motion can have separate, time-dependent wrist/pole matches.
             for axis, shift in zip('XYZ', c.getAttr(node+'.offsetParentMatrix')[12:15]):
                 values[key+'.translate'+axis] -= shift
-        # Finger rotations are already local to their own fitted knuckles.
+        # Undo the retargeted palm basis for the character's own open hand.
+        hand_offsets = lib.motion_fit.existing(root).get('hands',{})
+        neutral = lib.motion_fit.motion_hands.neutral(rig, hand_offsets)
         for key in plugs:
             if key.startswith('hand_') and key.endswith(('.rotateX','.rotateY','.rotateZ')):
-                values[key] = 0.
+                values[key] = neutral.get(key,0.)
         edits = {}
         distance, angle = lib.adapt.cm(), lib.adapt.deg()
         for key, value in values.items():

@@ -43,7 +43,9 @@ def repair(control):
         if (not c.objExists(edge) or c.nodeType(node)!=kind
                 or not c.isConnected(edge,expected)
                 or not c.isConnected(control+'.'+attr,node+'.inputA')
-                or c.getAttr(node+'.weightA')!=1 or c.getAttr(node+'.weightB')!=1):
+                or c.connectionInfo(node+'.weightA',sfd=True) or c.connectionInfo(node+'.weightB',sfd=True)
+                or abs(c.getAttr(node+'.weightA')-d.get('motionScale',{}).get(attr,1.))>1.e-6
+                or c.getAttr(node+'.weightB')!=1):
             raise ValueError('归零输入结构已改变，未自动恢复：'+dst)
         offset=node+'.inputB';old=c.getAttr(offset);value=c.getAttr(dst)
         if (c.connectionInfo(offset,sfd=True) or c.getAttr(offset,lock=True)

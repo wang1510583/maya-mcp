@@ -1,0 +1,26 @@
+{
+  "name": "rig-motion-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch",
+    "test:web": "python tests/run_web.py",
+    "build": "vite build",
+    "test": "node --test tests/*.test.mjs && python -m unittest discover -s tests",
+    "start": "python server.py"
+  },
+  "dependencies": {
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "three": "0.180.0",
+    "lucide-react": "0.552.0",
+    "fflate": "0.8.2",
+    "zustand": "5.0.8"
+  },
+  "devDependencies": {
+    "vite": "7.3.2",
+    "playwright": "1.56.1",
+    "@vitejs/plugin-react": "5.1.2"
+  }
+}

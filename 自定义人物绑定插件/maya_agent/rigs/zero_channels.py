@@ -1,6 +1,6 @@
 """Zero-based animator surfaces over unchanged solver inputs.
 
-Constant channel offsets preserve every original curve and its interpolation.
+Constant channel offsets and translation ratios preserve original curves and interpolation.
 The source world matrix only drives the display, never feeds back to the input.
 """
 from maya_agent.rigs import scene_data
@@ -33,9 +33,22 @@ def offset(plug):
     return scene_data.read(node+'.zeroChannelData')['offsets'].get(attr,0.0)
 
 
+def gain(plug):
+    """Solver displacement per editable unit. Rotations are never scaled."""
+    import maya.cmds as c
+    node,attr=plug.rsplit('.',1)
+    if not attr.startswith('translate') or not c.objExists(node+'.zeroChannelData'):
+        return 1.
+    return scene_data.read(node+'.zeroChannelData').get('motionScale',{}).get(attr,1.)
+
+
+def editable(plug,solver_value):
+    return (solver_value-offset(plug))/gain(plug)
+
+
 def absolute(plug,value):
     import maya.cmds as c
-    target=resolve(plug);c.setAttr(target,value-offset(target))
+    target=resolve(plug);c.setAttr(target,editable(target,value))
 
 
 def protect_inputs(part, roles):

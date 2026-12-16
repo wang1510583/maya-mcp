@@ -262,20 +262,20 @@ def _restore_inputs(entry):
 
 def _reconnect(entry,values):
     import maya.cmds as c
-    from .zero_channels import offset
+    from .zero_channels import editable
     if entry.get('shared_ik'):
         from .arm_ik_shared import reconnect
         reconnect(entry);return
     try:
         for src,dst in entry['edges']:
-            c.setAttr(src,values[src]-offset(src))
+            c.setAttr(src,editable(src,values[src]))
             original=entry.get('input_edges',{}).get(dst,src)
             if not c.isConnected(original,dst):c.connectAttr(original,dst,force=True)
     finally:
         _restore_inputs(entry)
     for incoming,plug in entry['curve_edges']:
         c.connectAttr(incoming,plug,force=True)
-    for plug,dst in entry['edges']:c.setAttr(plug,values[plug]-offset(plug))
+    for plug,dst in entry['edges']:c.setAttr(plug,editable(plug,values[plug]))
     entry['finished']=True
 
 
@@ -293,8 +293,8 @@ def finish(entry,cancel=False,align=True,sample=True):
     # Capture every solution before reconnecting any animated parent or child.
     values={src:c.getAttr(dst) for child in children for src,dst in child['edges']}
     for child in children:_reconnect(child,values)
-    from .zero_channels import offset
-    for plug,value in values.items():c.setAttr(plug,value-offset(plug))
+    from .zero_channels import editable
+    for plug,value in values.items():c.setAttr(plug,editable(plug,value))
     entry['finished']=True
     if cancel or not entry['changed']:_restore(entry['snapshot'])
     elif not align or any(child.get('shared_ik') or child.get('generic_zero') for child in children):return

@@ -62,10 +62,11 @@ class Library(W.QDialog):
         self.info.setWordWrap(True)
         layout.addWidget(self.info)
         self.items.itemSelectionChanged.connect(lambda: self.run(self.inspect))
-        self.ground = W.QCheckBox('保持脚部 IK 落地（按原动作关键时刻）')
+        self.ground = W.QCheckBox('保持脚部 IK 落地和手部撑地')
+        self.ground.setToolTip('按原动作关键时刻修正落脚高度。世界 IK 手腕固定且接触地面时，按角色手部高度调整身体。')
         self.ground.setChecked(True)
         layout.addWidget(self.ground)
-        self.helpers = button(layout, '选择脊柱辅助控制器（编辑原曲线）',
+        self.helpers = button(layout, '选择脊柱和颈部辅助控制器（编辑原曲线）',
                               lambda: lib.adapt.select_helpers(self.root()))
         advanced = W.QToolButton()
         advanced.setText('高级设置')
@@ -266,7 +267,7 @@ class Library(W.QDialog):
         root, clip = self.root(), self.selected()
         count, notes = lib.preview(root, clip)
         message = ('将“{}”导入 {}？\n{}。\n替换 {} 条已有曲线及对应静态通道，保留原播放时长。'
-                   '\n手指和通用部件按绑定编号匹配，请确认两边顺序一致。\n可用 Ctrl+Z 整体撤销。')
+                   '\n通用部件按绑定编号匹配，请确认两边顺序一致。\n可用 Ctrl+Z 整体撤销。')
         if notes:
             message += '\n\n'+'\n'.join(notes)
         if clip.get('standardPose') and pose.manual(root):

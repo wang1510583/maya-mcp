@@ -84,7 +84,7 @@ def _finish(cancel=False):
     owned=set();values={};keys={}
     try:
         for plug,edge,control,_ in state['entries']:
-            values[control]=c.getAttr(plug)-zero_channels.offset(control)
+            values[control]=zero_channels.editable(control,c.getAttr(plug))
             incoming=c.connectionInfo(plug,sfd=True)
             if incoming and incoming!=edge:
                 curve=incoming.split('.')[0]
@@ -100,9 +100,8 @@ def _finish(cancel=False):
         if owned:c.delete(list(owned));owned.clear()
         if cancel:live_edit._restore(state['snapshot']);return
         for control,samples in keys.items():
-            offset=zero_channels.offset(control)
             for time,value,itt,ott in samples:
-                c.setKeyframe(control,time=time,value=value-offset,itt=itt,ott=ott)
+                c.setKeyframe(control,time=time,value=zero_channels.editable(control,value),itt=itt,ott=ott)
         for control,value in values.items():c.setAttr(control,value)
     except Exception:
         for plug,edge,_,_ in state['entries']:

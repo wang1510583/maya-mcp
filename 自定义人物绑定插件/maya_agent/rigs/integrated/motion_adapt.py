@@ -7,6 +7,7 @@ import maya.cmds as c
 import maya.api.OpenMaya as om
 
 from maya_agent.rigs import scene_data
+from . import motion_neck
 
 # animCurve keys and handles already use API units. Only command-layer scalars
 # and static offsets need conversion. Matrices are always in cm.
@@ -58,6 +59,43 @@ def _euler(values, old, new):
     angles = om.MEulerRotation(*[math.radians(v) for v in values], old)
     angles.reorderIt(new)
     return [math.degrees(v) for v in angles]
+
+
+def shoulder_bases(relays, reference):
+    # An Euler *difference* loses the choice of solution at the A pose.
+    # The absolute solver angles let us choose the same branch on another rig.
+    bases = {}
+    for key in ('arm_L/shoulder_fk', 'arm_R/shoulder_fk'):
+        if key not in relays or not all(key+'.'+a in reference for a in XYZ):
+            continue
+        offsets = scene_data.read(relays[key]+'.zeroChannelData')['offsets']
+        bases[key] = [offsets[a]+reference[key+'.'+a] for a in XYZ]
+    return bases
+
+
+def match_shoulders(profile, relays, bases):
+    if not bases:
+        return profile
+    if not isinstance(bases, dict):
+        raise ValueError('肩部参考角度无效。')
+    profile = dict(profile)
+    for key in ('arm_L/shoulder_fk', 'arm_R/shoulder_fk'):
+        if key not in bases or key not in relays or not all(key+'.'+a in profile for a in XYZ):
+            continue
+        values = bases[key]
+        if (not isinstance(values, list) or len(values) != 3 or
+                not all(type(v) in (int, float) and math.isfinite(v) for v in values)):
+            raise ValueError('肩部参考角度无效：'+key)
+        node = relays[key]
+        data = scene_data.read(node+'.zeroChannelData')
+        rest = [data['offsets'][a]-data.get('motionDelta', {}).get(a, 0.) for a in XYZ]
+        order = c.getAttr(node+'.rotateOrder')
+        source = om.MEulerRotation(*[math.radians(v) for v in values], order)
+        target = om.MEulerRotation(*[math.radians(v+profile[key+'.'+a]) for a,v in zip(XYZ,rest)], order)
+        closest = target.closestSolution(source)
+        for a, angle, offset in zip(XYZ, closest, rest):
+            profile[key+'.'+a] = math.degrees(angle)-offset
+    return profile
 
 
 def order_plan(clip, orders, plugs):
@@ -138,14 +176,15 @@ def _spines(keys):
     return sorted(k for k in keys if SPINE.fullmatch(k))
 
 
-def spine_plan(rig, clip, orders):
+def spine_plan(rig, clip, orders, neck=None):
     source = _spines(clip['orders'])
     target = _spines(orders)
     state = existing(rig['root'])
-    if not source and 'body/hips' not in clip['orders']:
+    if not source and 'body/hips' not in clip['orders'] and neck is None and not state:
         return None
     if source == target:
-        return dict(extra=[], expand=[], targets=target, source=source, state=state) if state else None
+        return dict(extra=[], expand=[], targets=target, source=source, state=state,
+                    neck=neck) if state or neck is not None else None
     if not target and 'body/chest' not in orders:
         raise ValueError('目标角色没有身体模块，无法承接脊柱动作。')
     for roles in (source,target):
@@ -156,7 +195,8 @@ def spine_plan(rig, clip, orders):
         attrs = {k.rsplit('.',1)[1]:v['type'] for k,v in clip['tracks'].items() if k.startswith(role+'.')}
         if not all(a in attrs for a in XYZ) or any(CHANNELS.get(a)!=t for a,t in attrs.items()):
             raise ValueError('无法匹配额外脊柱的自定义通道：'+role)
-    return dict(extra=extra, expand=target[len(source):], targets=target, source=source, state=state)
+    return dict(extra=extra, expand=target[len(source):], targets=target, source=source,
+                state=state, neck=neck)
 
 
 def time_label(unit):
@@ -174,6 +214,8 @@ def notes(clip, orders, spine):
     if spine and (spine['extra'] or spine['expand']):
         items.append('中间脊柱 {} → {} 节，{}'.format(len(spine['source']),len(spine['targets']),
                       '多出的曲线保存在脊柱辅助控制器上' if spine['extra'] else '多出的节段跟随相邻控制器'))
+    if spine and spine.get('neck') is not None:
+        items.append('颈部 2 → 1 节，下段曲线保留在辅助控制器上并参与头颈跟随')
     if orders:
         items.append('将 {} 个控制器的旋转顺序设为源动作的顺序'.format(len(orders)))
     return items
@@ -200,18 +242,19 @@ def export_spines(rig, plugs, orders, reference):
         for k in tracks:
             del plugs[k]
             reference.pop(k,None)
+    return motion_neck.export(rig, state, plugs, orders, reference)
 
 
 def _owned(root, node):
     if (not c.objExists(node+'.motionSpineOwner') or not c.isConnected(root+'.message',node+'.motionSpineOwner')
             or c.referenceQuery(node,isNodeReferenced=True) or any(c.lockNode(node,q=True,lock=True))):
-        raise ValueError('脊柱辅助节点已改变或受保护：'+node)
+        raise ValueError('动作辅助节点已改变或受保护：'+node)
 
 
 def select_helpers(root):
     helpers = list(existing(root).get('helpers',{}).values())
     if not helpers:
-        raise ValueError('当前角色没有脊柱辅助控制器。')
+        raise ValueError('当前角色没有脊柱或颈部辅助控制器。')
     for node in helpers:
         _owned(root,node)
     c.select(helpers, replace=True)
@@ -224,14 +267,14 @@ def _clear(root, state):
     outputs = state['outputs']
     for node in nodes:
         _owned(root,node)
-        if c.nodeType(node) == 'transform' and c.listRelatives(node,children=True):
-            raise ValueError('脊柱辅助控制器下有额外对象，无法自动替换。')
+        if c.nodeType(node) in ('transform','orientConstraint') and c.listRelatives(node,children=True):
+            raise ValueError('动作辅助节点下有额外对象，无法自动替换。')
         for plug in c.listConnections(node, s=False, d=True, p=True) or []:
             if plug.split('.')[0] not in nodes and plug not in outputs:
-                raise ValueError('脊柱辅助节点已连接到其他对象：'+plug)
+                raise ValueError('动作辅助节点已连接到其他对象：'+plug)
     for plug,src in outputs.items():
         if not c.isConnected(src,plug) or src.split('.')[0] not in nodes:
-            raise ValueError('脊柱补偿连接已改变：'+plug)
+            raise ValueError('动作补偿连接已改变：'+plug)
         c.disconnectAttr(src, plug)
         c.setAttr(plug, *list(om.MMatrix()), type='matrix')
     c.delete(nodes)
@@ -245,14 +288,15 @@ def _dst(body, role):
 def install(rig, clip, plan, plugs):
     if not plan:
         return
-    root, body = rig['root'], rig['parts']['body']
+    root, body = rig['root'], rig['parts'].get('body')
     _clear(root,plan['state'])
-    if not plan['extra'] and not plan['expand']:
+    if not plan['extra'] and not plan['expand'] and plan.get('neck') is None:
         return
     state = dict(nodes=[],helpers={},channels=[],outputs={},reference={},expand=plan['expand'])
     def make(kind, name):
-        options = dict(parent=root) if kind=='transform' else {}
-        n = c.createNode(kind, name=body['namespace']+':motion_'+name+'#',skipSelect=True,**options)
+        options = dict(parent=root) if kind in ('transform','orientConstraint') else {}
+        namespace = (body or rig['parts']['head'])['namespace']
+        n = c.createNode(kind, name=namespace+':motion_'+name+'#',skipSelect=True,**options)
         c.addAttr(n, ln='motionSpineOwner', at='message', hidden=True)
         c.connectAttr(root+'.message',n+'.motionSpineOwner')
         state['nodes'].append(n)
@@ -300,6 +344,9 @@ def install(rig, clip, plan, plugs):
             c.connectAttr(surface+'.matrix',blend+'.target[0].targetMatrix')
             c.setAttr(blend+'.target[0].weight',1.-(i+1)/(len(plan['expand'])+1.))
             connect(blend+'.outputMatrix',key)
+    if plan.get('neck') is not None:
+        motion_neck.install(rig['parts']['head'], clip, plan['neck'], state, make, cm())
+        plugs.update(extra_plugs(state))
     if not c.objExists(root+'.'+TAG):
         c.addAttr(root,ln=TAG,dt='string',hidden=True)
     c.setAttr(root+'.'+TAG,json.dumps(state),type='string')
