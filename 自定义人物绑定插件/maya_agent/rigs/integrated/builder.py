@@ -391,6 +391,9 @@ def build(parts,namespace='customCharacter',general_root=None,chest_follow=None,
                 result['continuous_rotation_fallback']=dict(mode='original_solver',reason=str(exc))
         from .master_control import attach as attach_master_control
         if create_master:attach_master_control(result)
+        if zero_controls and c.upAxis(q=True, axis=True)=='y' and c.currentUnit(q=True, angle=True)=='deg':
+            from . import standard_pose
+            standard_pose.register(result)
         # Verify the delivered graph, including the retained original solve,
         # all sampled poses, and the current pose after all optional upgrades.
         for f in sorted({frame}|{f for item in data.values() for f in item['frames']}):

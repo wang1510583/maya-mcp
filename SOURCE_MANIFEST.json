@@ -1,5 +1,5 @@
 {
-  "core_version": "1.28.14",
+  "core_version": "1.29.5",
   "assistant_version": "1.0.10",
   "files": [
     {
@@ -46,9 +46,9 @@
     },
     {
       "path": "README.md",
-      "bytes": 8245,
-      "sha256": "4512687a5b9e0a42362becfea0ef6d92f93336f335ce563237cd552e72e4ac3f",
-      "git_blob": "d4c1b8204e3a2694c1a19e6b06bb3a8b7b22765a"
+      "bytes": 8634,
+      "sha256": "c5a7d8240580bf3fb681df307ada2d1f9c8b8ec3e7b8d8d138bcfd50f91fb80c",
+      "git_blob": "6764de9e4fbde125937d943b6385d5dfeaee4037"
     },
     {
       "path": "SHA256SUMS.txt",
@@ -2452,9 +2452,9 @@
     },
     {
       "path": "自定义人物绑定插件/manifest.json",
-      "bytes": 25561,
-      "sha256": "7e67ec48efce66afbfa42729e3e1d5df0715f69eac43e167ab8406d1067cf13f",
-      "git_blob": "4a7161e968222a64075044190474d03628547131"
+      "bytes": 26627,
+      "sha256": "e1e01f5b6156393bb6e33b88941b39acee70d27518e37722503d46748b8760c8",
+      "git_blob": "1c805808aa7c38934a4e987077b55b669cf2431d"
     },
     {
       "path": "自定义人物绑定插件/max_mcp/__init__.py",
@@ -2836,15 +2836,15 @@
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/README.md",
-      "bytes": 89441,
-      "sha256": "0f9af8b61800565a8a8e9621f3eeb97d89d8fb6bccd2f80d247c301bcdc3b356",
-      "git_blob": "cc6af5e4fbbc26a454f48e9cb926fc3bf3a2e09d"
+      "bytes": 91442,
+      "sha256": "e23b8b07abdc07603cba2fd29d3cfc9e0297d7df94411d03c9c790b3fd3b69c5",
+      "git_blob": "470a728e0b527f0976ce3003b47c85f05e6fea25"
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/__init__.py",
-      "bytes": 1320,
-      "sha256": "b0b06bb13132e318650d477cb5b9fce3d1881e8d3a4a0feecefd223d1b445bb7",
-      "git_blob": "4c2833c6dd10c841c65e17022af36f31bc7d0cc3"
+      "bytes": 1319,
+      "sha256": "13c7ed85c1aaae34339a71266e0dbaeeeffbd107cb1e13fb1464790f6674cf43",
+      "git_blob": "2ef742bf7283e3f7eb9bb326fd7032eabacbc8ec"
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/attachments.py",
@@ -2860,9 +2860,9 @@
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/builder.py",
-      "bytes": 27613,
-      "sha256": "6ae9bf6c42e67fc3722140cf7363c9483439ec7f010ac25f1d9f381b3048a006",
-      "git_blob": "be4a51439b99cca7871a4bb4386fe8c9c838ead5"
+      "bytes": 27807,
+      "sha256": "0e77901b54d691aa467e1a05d879d42fc2eb02bc88b3b411de9d4267deabf77d",
+      "git_blob": "b3a92c5cda6aaad0691d6c138c2b1f033379d818"
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/display.py",
@@ -2937,6 +2937,36 @@
       "git_blob": "d9e5fffd2657610df76c320b3cb2bb51a39f7fec"
     },
     {
+      "path": "自定义人物绑定插件/maya_agent/rigs/integrated/motion_adapt.py",
+      "bytes": 13581,
+      "sha256": "644db68535381d4e06868f86f79db9469f21e036637292dda9cb4e98db2cebbb",
+      "git_blob": "b70ac4e0072e1d2c77554b86442eced98ec26a6b"
+    },
+    {
+      "path": "自定义人物绑定插件/maya_agent/rigs/integrated/motion_curves.py",
+      "bytes": 4397,
+      "sha256": "effe08ddfdbe8c21b8dda90e8430b6fae5fc85fc775e376e9637dcdc5aa5afc9",
+      "git_blob": "b771ca1269e021c9d2e7f2e1a339464f904eba2e"
+    },
+    {
+      "path": "自定义人物绑定插件/maya_agent/rigs/integrated/motion_library.py",
+      "bytes": 23373,
+      "sha256": "fd202dc5a22bf4eb0c47bb97cd85a33231908997cbc447ed85fae3e1c170e824",
+      "git_blob": "1be9be741fd96d1b2a8b9c8bb85ba963d30f1bc4"
+    },
+    {
+      "path": "自定义人物绑定插件/maya_agent/rigs/integrated/motion_ui.py",
+      "bytes": 12902,
+      "sha256": "2a0c75adf6a8e5509072c3c87b0a9af37cb0bded6f84cc967ef67ea03ee93e86",
+      "git_blob": "a7d57fb853491a91466d36c72ac3a4f10e648101"
+    },
+    {
+      "path": "自定义人物绑定插件/maya_agent/rigs/integrated/motion_wrist.py",
+      "bytes": 4960,
+      "sha256": "ce55d340a4f621fa71f51abe284e1ff4627cc438674860f300ab924e3df789cc",
+      "git_blob": "384e5abbd8b56d8b70d4b2424c6ca363ff054266"
+    },
+    {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/shoulder.py",
       "bytes": 2538,
       "sha256": "46da2bd73bd4ad369e1cdb9a4afc9b3053fc08629f862ecdbcb2bf3b60bb25b0",
@@ -2955,10 +2985,16 @@
       "git_blob": "5447a0d2e3b098634aeefd524a4504c4cd489c4c"
     },
     {
+      "path": "自定义人物绑定插件/maya_agent/rigs/integrated/standard_pose.py",
+      "bytes": 13272,
+      "sha256": "745ac09b835bbf9a6e6b63abb8d8a786d0fdaf81671167dcbaba2f056c1394d9",
+      "git_blob": "f8fcfeff49dcf81b090cd075d8c37e413004c6f4"
+    },
+    {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/ui.py",
-      "bytes": 33256,
-      "sha256": "7baf6f5de9951e302ec15d3cbccd7c4c8239b05b07b6a77da9604c1fec0c4eb8",
-      "git_blob": "e65c8cad80b26e710220e148da859bf4ac9c7b49"
+      "bytes": 33821,
+      "sha256": "14b03c5bc77e332c17ab33326fdbd5051da7adf7f269f723d057127f601689c1",
+      "git_blob": "0705558516d071b96312c6b8f8cb11b661302386"
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/key_companions.py",
@@ -3316,9 +3352,9 @@
     },
     {
       "path": "自定义人物绑定插件/使用说明.md",
-      "bytes": 11915,
-      "sha256": "964410182eaec82b52fd93b37e36e70cff33b324ac1a8aecf60ed5cfb134dfee",
-      "git_blob": "b402474622e01d1e98b0fbc88d46760d2efc9799"
+      "bytes": 18280,
+      "sha256": "52db0a2dcc1e2920573fee0aab95f99e460d27c6fed1ea8fb417b46969e453b3",
+      "git_blob": "1dbf8377377bd35fdf5a8cb70fc68f897c10507b"
     },
     {
       "path": "自定义人物绑定插件/安装手机互通.py",

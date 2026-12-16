@@ -113,7 +113,8 @@ class IntegratedWindow(QtWidgets.QDialog):
         self.setObjectName('IntegratedCharacterRigWindow');self.setWindowTitle('集成角色绑定 v'+VERSION)
         self.setWindowFlags(self.windowFlags()|QtCore.Qt.Window)
         self.resize(420,520);self.last_result=None;self.details_windows={}
-        c.selectPref(trackSelectionOrder=True)
+        if not c.selectPref(q=True,trackSelectionOrder=True):
+            c.selectPref(trackSelectionOrder=True)
         self.setStyleSheet('QDialog { background:#595959; color:#ededed; } QLabel {color:#ededed;} QLineEdit {background:#414141;color:white;padding:6px;border:1px solid #777;}')
         layout=QtWidgets.QVBoxLayout(self);layout.setContentsMargins(12,12,12,12);layout.setSpacing(9)
         label=QtWidgets.QLabel('左键载入 · 右键设置 · 中键清空');layout.addWidget(label)
@@ -203,11 +204,20 @@ class IntegratedWindow(QtWidgets.QDialog):
             self.message(register_selected())
         pair_button.clicked.connect(lambda:self.safe(add_mirror));mirror_row.addWidget(pair_button)
         layout.addLayout(mirror_row)
+        motion_button=QtWidgets.QPushButton('动作库…',self)
+        motion_button.setToolTip('跨角色导入、导出原始控制器曲线和模式切换帧，记录动作参考姿态。')
+        def open_motion():
+            from .motion_ui import show
+            return show(self)
+        motion_button.clicked.connect(lambda:self.safe(open_motion))
+        motion_row=QtWidgets.QHBoxLayout()
+        motion_row.addWidget(motion_button)
         bip_button=QtWidgets.QPushButton('导入 Max BIP 动画…',self)
         def open_bip():
             from maya_agent.rigs.bip_retarget_ui import show_ui
             return show_ui()
-        bip_button.clicked.connect(lambda:self.safe(open_bip));layout.addWidget(bip_button)
+        bip_button.clicked.connect(lambda:self.safe(open_bip));motion_row.addWidget(bip_button)
+        layout.addLayout(motion_row)
         mobile_button=QtWidgets.QPushButton('手机工程 / 动画互通…',self)
         def open_mobile():
             from maya_agent.rigs.mobile_io import show_ui
