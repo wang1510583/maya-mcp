@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录动序 · Motion Studio</title>
+<style>
+* { box-sizing: border-box }
+body { margin:0; display:grid; place-items:center; min-height:100dvh; background:#13181e; color:#ecf2f8; font:14px/1.6 "Microsoft YaHei",sans-serif }
+main { width:min(402px,92vw); padding:30px; border-radius:15px; border:1px solid #384552; background:#1e252e; box-shadow:0 16px 54px #0003 }
+header { display:flex; align-items:center; gap:12px; letter-spacing:.14em; font-size:12px; color:#93a2b5 }
+svg { width:33px; height:33px }
+h1 { font-size:23px; margin:22px 0 6px }
+p { margin:4px 0; color:#a5b3c4 }
+label { display:block; margin:22px 0 6px }
+input,button { font:inherit; width:100%; border-radius:7px; padding:10px 12px }
+input { color:inherit;background:#10161c;border:1px solid #425367 }
+input:focus { outline:2px solid #51c4ac }
+button { border:0; cursor:pointer; background:#74e1c9; color:#092d27; font-weight:bold; margin-top:16px }
+button:hover { background:#8cf0d8 }
+[role=alert] { color:#ffac9d }
+</style>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#74e1c9"/><path d="M6 23V9l10 10L26 9v14M13 8l3 3 3-3" stroke="#122a28" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>MOTION STUDIO</header>
+<h1>连接动序动作库</h1>
+<p>请输入家庭服务器的访问密钥。</p>
+<form action="/login" method="post">
+<label for="key">访问密钥</label>
+<input id="key" name="key" type="password" placeholder="粘贴访问密钥" required maxlength="256" autofocus autocomplete="current-password">
+<p role="alert">{{error}}</p>
+<button type="submit">进入动作库</button>
+</form>
+</main>
+</body>
+</html>

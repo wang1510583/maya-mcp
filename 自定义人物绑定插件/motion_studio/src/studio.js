@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { action, get, post, clearActor, output, bundle } from './api'
+import { action, get, post, clearActor, output, bundle, sourceFile } from './api'
 import { blank, track, fragment, uid, validateProject, slice, duration, end, snap } from './sequence'
 import { newTuning, clamp } from './pose'
 
@@ -62,6 +62,10 @@ export function notice(text, error = false) {
   set({ msg: { text, error } })
   hide = setTimeout(() => set({ msg: null }), error ? 8200 : 3300)
 }
+export async function sendToMaya(motion) {
+  await post('maya/send', { id: motion.id })
+  notice('已发送「' + motion.name + '」。在 Maya 的「动序」面板确认导入。')
+}
 export const motionOf = (s) => s.lib?.motions.find((m) => m.id === s.project.selected)
 export const actorOf = (s) => s.lib?.characters.find((a) => a.id === s.project.actor)
 export const sourceOf = (s) => s.lib?.characters.find((a) => a.id === s.project.source)
@@ -89,7 +93,9 @@ export function playLoop() {
   const animate = (stamp) => {
     raf = requestAnimationFrame(animate)
     const { playing, time, speed, loop } = clock()
-    const len = playing ? clipLength(state()) : 0
+    const s = state()
+    const end = loop && s.mode !== 'edit' ? motionOf(s)?.canonical?.loopEnd : null
+    const len = playing ? (end ?? clipLength(s)) : 0
     if (playing && prev) {
       const t = time + Math.min(0.25, (stamp - prev) / 1000) * speed
       if (t > len) len && loop ? tick({ time: t % len }) : seek(len)
@@ -373,39 +379,58 @@ export async function obtain(op) {
     set({ busy: '' })
   }
 }
-export async function upload(files) {
+export async function mapFBX(files, record) {
+  try {
+    set({ busy: '正在读取 FBX 骨架…' })
+    const file = record ? await sourceFile(record) : files[0]
+    if (!file) return
+    if (file.size > 64 * 1024 * 1024) throw new Error('单文件不能超过 64 MB')
+    const info = await post('inspect-fbx', record ? { take: record.fbx.take } : null, file)
+    dialog('fbxMap', { file, info, record, remaining: files.slice(1) })
+  } catch (e) {
+    warn(e)
+  } finally {
+    set({ busy: '' })
+  }
+}
+export async function upload(files, mapping = null) {
   let added = 0,
+    skipped = 0,
     issues = [],
+    pending = [],
     first
   if (!files.length) return
   try {
     set({ busy: '正在读取动作…' })
     for (const file of files) {
       try {
-        if (!file.name.toLowerCase().endsWith('.rigmotion')) throw new Error('请选择 .rigmotion 文件')
+        if (!/\.(rigmotion|fbx)$/i.test(file.name)) throw new Error('请选择 .rigmotion 或 .fbx 文件')
         if (file.size > 64 * 1024 * 1024) throw new Error('单文件不能超过 64 MB')
-        const res = await post('upload', null, file)
-        if (res.added) {
-          added++
-          first ??= res.id
-        }
+        set({ busy: (/\.fbx$/i.test(file.name) ? '正在转换为标准骨架动画 · ' : '正在读取动作 · ') + file.name })
+        const res = await post('upload', mapping, file)
+        if (res.added) added += res.count ?? 1
+        else skipped++
+        first ??= res.id
       } catch (e) {
-        issues.push(file.name + ' · ' + e.message)
+        if (!mapping && e.mapping) pending.push(file)
+        else issues.push(file.name + ' · ' + e.message)
       }
     }
-    if (added) await post('prepare', {})
+    if (first) await post('prepare', {})
     await refresh()
     if (first) pickMotion(first)
-    if (!issues.length) dialog(null)
+    if (pending.length) await mapFBX(pending)
+    else if (!issues.length) dialog(null)
     notice(
       '新增 ' +
         added +
-        ' 个动作 · 已跳过 ' +
-        (files.length - added) +
-        ' 个' +
+        ' 个动作' +
+        (skipped ? ' · ' + skipped + ' 个文件已存在' : '') +
+        (pending.length ? ' · ' + pending.length + ' 个 FBX 需要指定骨骼' : '') +
         (issues.length ? ' / ' + issues.slice(0, 2).join(' / ') : ''),
       !!issues.length
     )
+    return !issues.length
   } catch (e) {
     warn(e)
   } finally {

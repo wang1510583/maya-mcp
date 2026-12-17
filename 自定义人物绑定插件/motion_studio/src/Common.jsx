@@ -103,7 +103,7 @@ export function Thumb({ actor, motion, hover = false, className = '', width = 26
           let at = 0
           if (c && motion.duration)
             at = hover ? ((performance.now() - begin) / 1000) % motion.duration : motion.duration * 0.63
-          await thumbnail(m, c ? sample(c, at) : m.reference, ref.current, !motion, () => alive)
+          await thumbnail(m, c ? sample(c, at, m) : m.reference, ref.current, !motion, () => alive)
           if (!alive) return
           ready(true)
           if (hover && c) timer = setTimeout(paint, 70)

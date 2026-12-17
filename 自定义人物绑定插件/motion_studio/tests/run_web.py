@@ -28,9 +28,15 @@ def main():
         )
     data = Path(tempfile.mkdtemp(prefix="motionstudio-qa-"))
     print("QA", data, flush=True)
+    from fbx_fixture import fixture
+
+    (data / "multi.fbx").write_bytes(fixture(takes=("Jump", "Leap"), unit=100.0))
+    (data / "manual.fbx").write_bytes(fixture(anonymous=True))
     shutil.copy2(library.DB, data / "library.json")
     for name in ("actors", "motions"):
         shutil.copytree(library.DATA / name, data / name)
+    if (library.DATA / "standard").is_dir():
+        shutil.copytree(library.DATA / "standard", data / "standard")
     env = dict(
         os.environ,
         MOTION_STUDIO_DATA=str(data),

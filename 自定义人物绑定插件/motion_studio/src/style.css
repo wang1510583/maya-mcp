@@ -2397,6 +2397,28 @@ kbd {
     display: none;
   }
 }
+
+.maya-link {
+  margin: 18px 0 8px;
+  padding-top: 15px;
+  border-top: 1px solid #333a44;
+  color: var(--dim);
+  font-size: 12px;
+}
+.maya-link.online, .maya-result.done { color: var(--teal) }
+.maya-result, .maya-reason {
+  background: #181e25;
+  border-radius: 7px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.maya-result { display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere }
+.maya-result svg { margin-top: 2px; flex-shrink: 0 }
+.maya-result.failed { color: #ffaca7 }
+.maya-transfer .field > span:first-child { min-width: 72px }
+.maya-transfer .select, .maya-transfer select { min-width: 0; width: 100%; text-overflow: ellipsis }
+.maya-transfer .export-summary .row > span:last-child { white-space: nowrap }
 @media (max-height: 800px) {
   :root {
     --h: 51px;

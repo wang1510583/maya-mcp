@@ -2,6 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { decode } from './api.js'
 import { rootPos, world } from './pose.js'
+import { standardDisplay } from './standardDisplay.js'
 
 export const meshLabel = (s) =>
   s
@@ -164,7 +165,7 @@ export function makeActor(model, notify = () => {}, source = false) {
     group.add(mesh)
     return mesh
   })
-  const skeleton = hierarchy(model, source ? 0xffbf7c : 0x28ffe0)
+  const skeleton = model.id === 'standard' ? standardDisplay(model) : hierarchy(model, source ? 0xffbf7c : 0x28ffe0)
   group.add(skeleton.group)
   let prev = ''
   function set(
@@ -228,6 +229,7 @@ export function makeActor(model, notify = () => {}, source = false) {
 
 function disposeObjects(group) {
   group.traverse((o) => {
+    if (o.isInstancedMesh) o.dispose()
     o.geometry?.dispose()
     if (o.material) for (const mat of [o.material].flat()) mat.dispose()
   })
@@ -332,12 +334,24 @@ export function stage(element, onAngle, onBone) {
   const observer = new ResizeObserver(resize)
   observer.observe(element)
   resize()
+  // A fixed comparison must stay side by side even in a side view.
+  const sideOffset = new T.Vector3()
+  function arrangePair() {
+    if (!options.sideBySide || !options.compare || !lastPose?.source || !actors[1]) return
+    sideOffset.set(1, 0, 0).applyQuaternion(cam.quaternion).multiplyScalar(options.spacing / 2)
+    actors.forEach((actor, i) => {
+      const pos = actor.group.position, base = actor.group.userData.center
+      if (!base) return
+      pos.copy(base).addScaledVector(sideOffset, i ? -1 : 1)
+    })
+  }
   function draw() {
     if (destroyed) return
     frameId = requestAnimationFrame(draw)
     ctrl.update()
     if (dirty) {
       dirty = false
+      arrangePair()
       renderer.render(scene, cam)
       onAngle?.(cam.quaternion)
     }
@@ -476,9 +490,14 @@ export function stage(element, onAngle, onBone) {
     actors[0].set(p.pose, { ...options, opacity: 1, hidden: hidden[actors[0].model.id] })
     if (actors[1]) actors[1].group.visible = !!(compare && p.source)
     if (compare && p.source && actors[1]) {
-      actors[0].group.position.x += spacing / 2
       actors[1].set(p.source, { ...options, opacity, hidden: hidden[actors[1].model.id], selected: -1 })
-      actors[1].group.position.x -= spacing / 2
+      if (options.sideBySide) {
+        for (const actor of actors) actor.group.userData.center = actor.group.position.clone()
+        arrangePair()
+      } else {
+        actors[0].group.position.x += spacing / 2
+        actors[1].group.position.x -= spacing / 2
+      }
     }
     track()
     refresh()

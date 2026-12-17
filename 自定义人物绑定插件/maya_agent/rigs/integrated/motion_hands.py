@@ -69,7 +69,7 @@ def profile(hand):
         for segment in range(len(chain)):
             key = role('',index,segment)[1:]
             ctrl = hand['controls'].get(key)
-            if not ctrl:
+            if not ctrl or not c.objExists(ctrl):
                 return None
             parent = (c.listRelatives(ctrl, parent=True, fullPath=True) or [None])[0]
             if not parent or not c.objExists(parent+'.offsetParentMatrix'):
@@ -80,7 +80,34 @@ def profile(hand):
             return None
         labels.append(_digit(targets[chain[0]]['target']) if chain[0] < len(targets) else None)
         rows.append(row)
-    return dict(order=_order(rows,labels), fingers=rows)
+    result = dict(order=_order(rows,labels), fingers=rows)
+    if len(rows) != 5:
+        result['labels'] = labels
+    return result
+
+
+def anatomical_indices(data):
+    """Map an anatomical digit (thumb=0) to the actual creation index."""
+    if not data:
+        return {}
+    order = data['order']
+    if len(order) == 5:
+        return dict(enumerate(order))
+    labels = data.get('labels')
+    if labels is None:
+        return {}
+    if (not isinstance(labels,list) or len(labels)!=len(order)
+            or any(i is not None and (type(i) is not int or not 0<=i<5) for i in labels)):
+        raise ValueError('手指名称对应信息无效。')
+    return {d:i for i,d in enumerate(labels) if d is not None and labels.count(d)==1}
+
+
+def pairs(source, target):
+    a, b = anatomical_indices(source), anatomical_indices(target)
+    if len(source['order']) == len(target['order']) and (not a or not b):
+        # Older equal-sized custom hands stored creation order only.
+        return list(zip(source['order'],target['order']))
+    return [(a[d],b[d]) for d in sorted(a.keys() & b.keys())]
 
 
 def _read(data):
@@ -129,16 +156,17 @@ def _axes(rows, index):
 
 def plan(key, source, target):
     src, dst = _read(source), _read(target)
-    if len(src)!=len(dst) or any(len(s)!=len(d) for s,d in zip(src,dst)):
-        raise ValueError('手指数或指节数不同，请先匹配指链：'+key)
     mapping, adjustments = {}, {}
-    wrist = _palm(src).inverse()*_palm(dst)
-    for digit,(s,d) in enumerate(zip(src,dst)):
+    matches = pairs(source, target)
+    # Compare the same knuckles even on hands with missing or reordered fingers.
+    rows = [(src[source['order'].index(i)], dst[target['order'].index(j)]) for i,j in matches]
+    wrist = _palm([a for a,b in rows]).inverse()*_palm([b for a,b in rows])
+    for (source_id,target_id),(s,d) in zip(matches,rows):
         s_abs = d_abs = om.MMatrix()
         parent = wrist
         for i,(sl,dl) in enumerate(zip(s,d)):
-            start = role(key,source['order'][digit],i)
-            end = role(key,target['order'][digit],i)
+            start = role(key,source_id,i)
+            end = role(key,target_id,i)
             mapping[start] = end
             s_abs, d_abs = _rotation(sl)*s_abs, _rotation(dl)*d_abs
             # In Maya row-vector order, the desired local rotation is
@@ -228,9 +256,11 @@ def _rotation_input(part, node, needed):
         c.delete(adapter)
 
 
-def install(rig, old, new, unit):
+def install(rig, old, new, unit, keep=()):
     """Change only owned neutral offsets and finger inputs inside the import undo."""
     for key in sorted(set(old) | set(new)):
+        if key in keep:
+            continue
         hand, name = key.split('/')
         if hand not in ('hand_L','hand_R') or not re.fullmatch(r'finger\d+_\d+',name):
             raise ValueError('未识别的手指控制器：'+key)

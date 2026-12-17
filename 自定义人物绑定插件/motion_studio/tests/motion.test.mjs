@@ -30,6 +30,7 @@ import {
   boneMask,
 } from '../src/sequence.js'
 import { decode, pack } from '../src/api.js'
+import { tangentGuides } from '../src/exportTangents.js'
 
 const close = (a, b, eps = 1e-4) => assert.ok(Math.abs(a - b) <= eps, 'expected ' + b + ' got ' + a)
 const point = (a, b, eps = 1e-4) =>
@@ -80,6 +81,89 @@ const testRig = () => {
   const model = fixture()
   return { model, clips: { a: clip(model, 0, 10), b: clip(model, -5, 20) } }
 }
+test('FBX tangent guides preserve the output grid and prioritize fractional support', () => {
+  const model = fixture()
+  const take = clip(model, 0, 50)
+  const original = take.values.slice()
+  const play = (time) => ({ pose: sample(take, time) })
+  const fit = (bytes = 1024) => tangentGuides(take, model, 4, 30, 0.1, 0.2, play, bytes)
+  assert.equal(fit(), undefined)
+  take.solved = { method: 'direct' }
+  assert.equal(fit(), undefined)
+  take.solved.method = 'human'
+  take.toePins = [{ part: 'leg_L', start: 3.5 / 30, end: 5.5 / 30 }]
+  const curve = fit()
+  for (let f = 0; f < 4; f++) curve.capture(f)
+  const { times, bones, values } = curve.payload(pack)
+  assert.equal(times.length, 3)
+  assert.ok(times[0][0] > 0.5 && times[2][1] < 0.5)
+  assert.deepEqual(times[1], [1 / 3, 2 / 3])
+  assert.deepEqual([...new Set(bones)], bones)
+  for (const j of [0, 1, 6, 7, 8, 9]) assert.ok(bones.includes(j))
+  const decoded = decode(values)
+  assert.equal(decoded.length, 3 * 2 * 7 * bones.length)
+  close(decoded[bones.indexOf(0) * 7], 50 * (3 + times[0][0]) / 30)
+  assert.deepEqual(take.values, original)
+  assert.equal(fit(46 * 1024 * 1024), undefined)
+  take.toePins = [{ part: 'leg_L', start: 4 / 30, end: 5 / 30 }]
+  const landing = fit().payload(pack).times
+  assert.ok(landing[0][1] >= 0.85 && landing[2][0] <= 0.15)
+  assert.deepEqual(landing[1], [1 / 3, 2 / 3])
+  take.times = [0, 0.499999, 0.5, 1]
+  assert.equal(fit(), undefined)
+})
+
+test('fitted FBX keeps the wrist and sole fixed between keys without editing source transforms', () => {
+  const m = fixture()
+  const a = m.reference.slice()
+  const b = a.slice()
+  const start = world(m, a)
+  b[11] -= 1.6
+  b[10] += 1.9
+  solveIK(m, b, m.chains.leg_L, start[8].pos.clone())
+  solveIK(m, b, m.chains.arm_L, start[5].pos.clone())
+  const data = {
+    times: [0, 1],
+    boneCount: m.bones.length,
+    values: new Float32Array([...a, ...b]),
+    handPins: [{ part: 'arm_L', start: 0, end: 1 }],
+    solved: { method: 'human', source: 'fbx' },
+  }
+  const original = data.values.slice()
+  assert.ok(Math.abs(clearance(m, world(m, sample(data, 0.5)), 'leg_L')) > 0.01)
+  for (const t of [0.15, 0.37, 0.5, 0.85]) {
+    const fk = world(m, sample(data, t, m))
+    close(clearance(m, fk, 'leg_L'), 0)
+    point(fk[5].pos, start[5].pos)
+    point(fk[8].pos, start[8].pos)
+  }
+  assert.deepEqual(data.values, original)
+  data.solved.method = 'direct'
+  assert.deepEqual(sample(data, 0.5, m), sample(data, 0.5))
+})
+test('a planted toe keeps its world anchor during a moving heel between FBX samples', () => {
+  const m = fixture(), a = m.reference.slice(), b = a.slice()
+  m.soles.leg_L[1].role = 'toe_end'
+  const tip = (fk) => new Vector3(0, 0, 1).applyQuaternion(fk[9].rot).add(fk[9].pos)
+  const point0 = tip(world(m, a))
+  const turn = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.64)
+  turn.toArray(b, 83)
+  const offset = new Vector3(0, -1, 2).applyQuaternion(turn)
+  solveIK(m, b, m.chains.leg_L, point0.clone().sub(offset))
+  point(tip(world(m, b)), point0)
+  const data = {
+    times: [0, 1], boneCount: m.bones.length, values: new Float32Array([...a, ...b]),
+    toePins: [{ part: 'leg_L', start: 0, end: 1 }],
+    solved: { method: 'human', source: 'fbx' },
+  }
+  for (const t of [0.12, 0.35, 0.5, 0.7, 0.95]) {
+    const fk = world(m, sample(data, t, m))
+    point(tip(fk), point0)
+    assert.ok(fk[8].pos.y > 1)
+  }
+  delete data.toePins
+  assert.ok(tip(world(m, sample(data, 0.5, m))).distanceTo(point0) > 0.01)
+})
 test('camera detects travel on parent or hips without changing preview poses', () => {
   const m = fixture()
   const run = clip(m, 0, 20 * m.height)

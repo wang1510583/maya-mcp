@@ -46,6 +46,8 @@ TANGENTS = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 27, 28, 29}
 FPS = dict(film=24, game=15, pal=25, ntsc=30, show=48, palf=50, ntscf=60)
 ID = re.compile("[a-f0-9]{16,64}")
 MAX_BYTES = 64 * 1024 * 1024
+STANDARD = "motion-studio-humanoid-a1"
+INTERPOLATION = 1
 
 
 def require(flag, message):
@@ -91,7 +93,16 @@ def atomic(path, obj):
             f.write(raw)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, path)
+        # Windows indexing or a concurrent, short-lived reader can hold the
+        # old catalog open. Keep the replacement atomic, even on a retry.
+        for delay in (0.01, 0.03, 0.08, 0.16, None):
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError as e:
+                if delay is None or getattr(e, "winerror", None) not in (5, 32):
+                    raise
+                time.sleep(delay)
     finally:
         Path(tmp).unlink(missing_ok=True)
 
@@ -120,6 +131,8 @@ def ensure_dirs():
 
 def guess_category(name):
     n = name.lower()
+    if re.match(r"^(?:attack|atk|普攻|普通攻击)[_ .-]*\d*$", n):
+        return "战斗动作" + SEP + "普攻"
     for parent, rows in SUBCATEGORIES.items():
         for child in rows:
             if child in n:
@@ -235,46 +248,116 @@ def describe(clip):
     )
 
 
-def add_motion(raw, name, category=None):
+class MappingRequired(ValueError):
+    """Valid FBX file that needs an explicit human joint assignment."""
+
+
+def fbx_importer():
+    # A machine set up only for Maya clips can still use the native library.
+    try:
+        import fbx_motion
+    except ImportError as e:
+        raise ValueError("FBX 导入需要 NumPy，请按说明安装 requirements.txt") from e
+    return fbx_motion
+
+
+def motion_path(row):
+    if row.get("sourceFormat") == "fbx":
+        return MOTIONS / (identifier(row["fbx"]["source"]) + ".fbx")
+    return MOTIONS / (identifier(row["id"]) + ".rigmotion")
+
+
+def needs_rotation_scan(row):
+    return (
+        row.get("sourceFormat") == "fbx"
+        and row.get("canonical", {}).get("interpolation", 0) < INTERPOLATION
+        and motion_path(row).is_file()
+    )
+
+
+def standard_path(key):
+    return DATA / "standard" / (identifier(key) + "." + STANDARD + ".npz")
+
+
+def import_motions(raw, name, category=None, config=None):
     require(len(raw) <= MAX_BYTES, "文件超过 64 MB")
     name = text(name, 240)
-    require(name.lower().endswith(".rigmotion"), "请选择 .rigmotion 动作文件")
-    label = text(Path(name).stem, 160)
+    extension = Path(name).suffix.lower()
+    require(extension in (".rigmotion", ".fbx"), "请选择 .rigmotion 或 .fbx 动作文件")
+    text(Path(name).stem, 160)
+    if extension == ".fbx":
+        return fbx_importer().import_file(raw, name, category, config)
     key = hashlib.sha256(raw).hexdigest()[:24]
-    meta = describe(json.loads(raw.decode("utf8")))
+    entries = [(key, describe(json.loads(raw.decode("utf8"))))]
+    return register_import(raw, name, category, config, entries, None, {})
+
+
+def register_import(raw, name, category, config, entries, preset, staged):
+    extension = Path(name).suffix.lower()
+    label = text(Path(name).stem, 160)
     with LOCK:
         catalog = read(DB)
         records = catalog["motions"]
-        if key in records:
-            return key, False
         existing = {r["name"].lower() for r in records.values()}
-        i = 2
-        base = label
-        while label.lower() in existing:
-            label = f"{base} ({i})"
-            i += 1
         category = category or guess_category(label)
         if category not in catalog["categories"]:
             parent = category.split(SEP)[0]
             category = parent if parent in catalog["categories"] else "未分类"
-        row = dict(
-            id=key,
-            name=label,
-            original=Path(name).name,
-            created=now(),
-            category=category,
-            favorite=False,
-            tags=[],
-            bytes=len(raw),
-            **meta,
+        created = []
+        for key, meta in entries:
+            if key in records:
+                continue
+            stem = label
+            if len(entries) > 1:
+                stem = label[:82] + " · " + meta["fbx"]["takeName"]
+            unique, i = stem, 2
+            while unique.lower() in existing:
+                unique = f"{stem[:150]} ({i})"
+                i += 1
+            existing.add(unique.lower())
+            records[key] = dict(
+                id=key,
+                name=unique,
+                original=Path(name).name,
+                created=now(),
+                category=category,
+                favorite=False,
+                tags=[],
+                bytes=len(raw),
+                **meta,
+            )
+            created.append(key)
+        keys = [key for key, _ in entries]
+        # Every take and every mapping shares one byte-for-byte copy.
+        path = motion_path(records[keys[0]])
+        for key, (descriptor, file) in staged.items():
+            atomic(standard_path(key), file.read_bytes())
+            records[key].update(standard=True, canonical=descriptor)
+        if not path.exists() or path.read_bytes() != raw:
+            atomic(path, raw)
+        if preset:
+            catalog.setdefault("fbxMaps", {})[entries[0][1]["fbx"]["skeleton"]] = preset
+        forget = (
+            extension == ".fbx"
+            and config
+            and config.get("roles")
+            and config.get("remember") is False
         )
-        atomic(MOTIONS / (key + ".rigmotion"), raw)
-        records[key] = row
-        atomic(DB, catalog)
-        return key, True
+        if forget:
+            catalog.get("fbxMaps", {}).pop(entries[0][1]["fbx"]["skeleton"], None)
+        if created or preset or forget or staged:
+            atomic(DB, catalog)
+        return dict(
+            id=(created or keys)[0], ids=keys, added=bool(created), count=len(created)
+        )
 
 
-def sync(folder=LIBRARY):
+def add_motion(raw, name, category=None):
+    result = import_motions(raw, name, category)
+    return result["id"], result["added"]
+
+
+def sync(folder=LIBRARY, include_fbx=False):
     require(folder.is_dir(), "未找到 Maya 动作库目录，请手动选择目录或拖入动作。")
     added = 0
     warnings = []
@@ -295,7 +378,8 @@ def sync(folder=LIBRARY):
         for filename in sorted(files):
             path = here / filename
             if (
-                path.suffix.lower() != ".rigmotion"
+                path.suffix.lower()
+                not in ((".rigmotion", ".fbx") if include_fbx else (".rigmotion",))
                 or not path.is_file()
                 or path.is_symlink()
             ):
@@ -305,8 +389,7 @@ def sync(folder=LIBRARY):
                 category = SEP.join(rel)
                 if category not in categories:
                     category = rel[0] if rel and rel[0] in categories else None
-                _, created = add_motion(path.read_bytes(), path.name, category)
-                added += int(created)
+                added += import_motions(path.read_bytes(), path.name, category)["count"]
             except (OSError, ValueError, TypeError, KeyError) as e:
                 warnings.append(path.name + " · " + str(e))
     return {"added": added, "warnings": warnings}

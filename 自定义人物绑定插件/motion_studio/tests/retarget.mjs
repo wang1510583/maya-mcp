@@ -95,6 +95,8 @@ const actors = Object.values(db.characters)
 const motions = Object.values(db.motions).filter((m) => !m.archived)
 let samples = 0, checks = 0, rotations = 0, pins = 0, releases = 0
 for (const motion of motions) {
+  // FBX files have no rigmotion sourceProportions. They use the FBX suite.
+  if (motion.sourceFormat === 'fbx') continue
   const key = motion.id
   const hands = await sourceHands(key)
   const rigs = await Promise.all(actors.map((actor) => rig(actor, key)))

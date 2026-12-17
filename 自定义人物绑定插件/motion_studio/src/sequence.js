@@ -13,7 +13,8 @@ export const masks = {
   head: '头颈',
   hands: '双手指',
 }
-export const uid = () => crypto.randomUUID().slice(0, 12)
+// Private HTTP origins may not expose crypto.randomUUID.
+export const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), n => n.toString(16).padStart(2, '0')).join('')
 export const track = (mask = 'full') => ({ id: uid(), mask, mute: false, weight: 1, clips: [] })
 export const fragment = (motion, start = 0) => ({
   id: uid(),
@@ -118,11 +119,11 @@ export function compileTrack(model, clips, track, carry, waist, baseTrack, footI
     const offset = new Vector3()
     if (carry && previous) {
       const before = previous.at(start),
-        after = sample(clips[c.motion], c.in)
+        after = sample(clips[c.motion], c.in, model)
       offset.copy(rootPos(model, before)).sub(rootPos(model, after))
       offset.y = 0
     }
-    const at = (t) => translate(model, sample(clips[c.motion], localTime(c, t)), offset)
+    const at = (t) => translate(model, sample(clips[c.motion], localTime(c, t), model), offset)
     parts.push({ c, start, stop, at })
   }
   return (base, t) => {
@@ -177,7 +178,7 @@ export function compile(rig, project, mode, selected) {
     return (time) => layers.reduce((base, apply) => apply(base, time), model.reference.slice())
   }
   const clip = clips[selected]
-  return (time) => (clip ? sample(clip, time) : model.reference.slice())
+  return (time) => (clip ? sample(clip, time, model) : model.reference.slice())
 }
 
 // Use the fitted wrist at the first stationary IK key as a world anchor.
@@ -190,7 +191,7 @@ function handSupports({ model, clips }, project, mode, selected, source = false)
       if (wrist == null || (mask && !mask[wrist])) continue
       const settings = source ? null : project.tuning[project.actor]
       const at = (t) => {
-        const fk = world(model, sample(clip, t))
+        const fk = world(model, sample(clip, t, model))
         const { pos, rot } = fk[wrist]
         const factor = (settings?.root ?? 1) - 1
         const offset = fk[model.hips].pos.clone().sub(model.rest[model.hips].pos)

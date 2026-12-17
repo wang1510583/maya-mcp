@@ -22,7 +22,9 @@ async function make(key) {
   const model = setupModel(await read(base + 'model.json.gz', true))
   const clips = {}
   for (const c of data.tracks.flatMap((t) => t.clips)) {
-    const clip = await read(base + c.motion + '.gz', true)
+    const meta = db.motions[c.motion].canonical
+    const suffix = meta?.rotationRepairs ? '.' + meta.sha256.slice(0, 16) : ''
+    const clip = await read(base + c.motion + (meta ? '.' + meta.format + '.stride3' + suffix : '') + '.gz', true)
     clip.values = decode(clip.values)
     clips[c.motion] = clip
   }

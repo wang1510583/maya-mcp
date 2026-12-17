@@ -1,0 +1,2 @@
+# Only required for FBX skeletal motion import. Native Maya clips use the standard library.
+numpy>=1.24,<3

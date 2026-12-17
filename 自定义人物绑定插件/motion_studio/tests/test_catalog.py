@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import library as lib
+import maya_bridge as bridge
 import server
 import worker
 
@@ -68,7 +69,6 @@ class Catalog(unittest.TestCase):
                 worker,
                 DATA=d,
                 DB=d / "library.json",
-                MOTIONS=d / "motions",
                 OUTPUTS=d / "exports",
                 JOBS=d / "jobs",
                 MAYA=None,
@@ -78,6 +78,42 @@ class Catalog(unittest.TestCase):
             self.addCleanup(ctx.stop)
         lib.ensure_dirs()
         self.raw = json.dumps(example()).encode()
+
+    def test_maya_handoff_is_an_expiring_selection_only(self):
+        key, _ = lib.add_motion(self.raw, "test.rigmotion")
+        with patch.object(bridge, "_latest", {}):
+            self.assertEqual(bridge.selection(), {})
+            bridge.send(key)
+            seen = bridge.selection()
+            self.assertEqual(set(seen), {"id", "at", "token"})
+            self.assertEqual(seen["id"], key)
+            bridge.send(key)
+            self.assertNotEqual(bridge.selection()["token"], seen["token"])
+            with patch("maya_bridge.time.time", return_value=seen["at"] + 901):
+                self.assertEqual(bridge.selection(), {})
+            with self.assertRaises(ValueError):
+                bridge.send("../../bad")
+            lib.edit(dict(op="motion", id=key, archived=True))
+            with self.assertRaises(ValueError):
+                bridge.send(key)
+
+    def test_maya_native_preserves_curves_and_checks_companion(self):
+        key, _ = lib.add_motion(self.raw, "demo.rigmotion")
+        self.assertEqual(bridge.native(key), example())
+        digest = hashlib.sha256(self.raw).hexdigest()
+        parent = lib.MOTIONS / ".rigprofiles"
+        parent.mkdir()
+        path = parent / (digest + ".json")
+        path.write_text(
+            json.dumps(dict(sha256=digest, sourceProportions={"version": 1}))
+        )
+        loaded = bridge.native(key)
+        self.assertEqual(loaded.pop("sourceProportions"), {"version": 1})
+        self.assertEqual(loaded, example())
+        self.assertEqual((lib.MOTIONS / (key + ".rigmotion")).read_bytes(), self.raw)
+        path.write_text(json.dumps(dict(sha256="wrong")))
+        with self.assertRaises(ValueError):
+            bridge.native(key)
 
     def test_time_scale(self):
         x = lib.describe(example())

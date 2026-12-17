@@ -265,13 +265,15 @@ export function Tuner({ rigs }) {
               <section>
                 <h4>求解方式</h4>
                 <Segments
-                  items={{ native: '原绑定求解', ik: 'IK 链修正' }}
+                  items={{ native: m?.fbx ? 'FBX 自动适配' : '原绑定求解', ik: 'IK 链修正' }}
                   value={cfg.mode}
                   onChange={(mode) => (src || mode === 'native' ? tuning({ mode }) : notice('请先选择源角色'))}
                 />
                 <p className="explain">
                   {cfg.mode === 'native'
-                    ? '使用各角色的绑定解算结果，保留原动作的模式切换。'
+                    ? m?.fbx
+                      ? '跨角色从标准骨架动画适配步幅、手指和支撑点。同骨架保留原始关节变换。'
+                      : '使用各角色的绑定解算结果，保留原动作的模式切换。'
                     : '跟随源角色肘膝弯曲方向，按腿长收放步幅，保留腕踝朝向。'}
                 </p>
                 {cfg.mode === 'ik' && (

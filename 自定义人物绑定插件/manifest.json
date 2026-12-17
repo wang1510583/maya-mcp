@@ -1,5 +1,5 @@
 {
-  "integrated_version": "1.29.8",
+  "integrated_version": "1.34.0",
   "body_version": "1.4.7",
   "files": [
     {
@@ -329,13 +329,13 @@
     },
     {
       "path": "maya_agent/rigs/integrated/README.md",
-      "bytes": 92422,
-      "sha256": "1674a984a525303acf26fb87e3fcbc9ddcefff1b2f90cb8811231a45f4e37499"
+      "bytes": 93938,
+      "sha256": "b181c9dd87629c94be4bd38ec9823826ca256d00a4fd5f5276e7f31b2aed7591"
     },
     {
       "path": "maya_agent/rigs/integrated/__init__.py",
       "bytes": 1319,
-      "sha256": "c120b220d509d8fad988fe546bee3b3732729eec3a1ad091445c6620c75fb88e"
+      "sha256": "c7f7fc89af46f5b440a9af5259592c5f53fc99fc3191c4858cbb97db1188d46f"
     },
     {
       "path": "maya_agent/rigs/integrated/attachments.py",
@@ -414,8 +414,8 @@
     },
     {
       "path": "maya_agent/rigs/integrated/motion_adapt.py",
-      "bytes": 15997,
-      "sha256": "837f7bdec151ba7c0edff6bf049f9c24ca01712d3673a0810b1bee2fddaf13b5"
+      "bytes": 18741,
+      "sha256": "b401f4c41c28028796db7674a79759b63df6b52d43fc93c01a0289e66490d24d"
     },
     {
       "path": "maya_agent/rigs/integrated/motion_curves.py",
@@ -424,18 +424,23 @@
     },
     {
       "path": "maya_agent/rigs/integrated/motion_fit.py",
-      "bytes": 10044,
-      "sha256": "2c58b185ca93bb1cca9f82c8ed34437a99881bb112333e5c4284c5a6eb9860ba"
+      "bytes": 10298,
+      "sha256": "9ff38f598af63cd6e0bae2dbe278a7967117d3b03484b2e9a646873d0392447f"
     },
     {
       "path": "maya_agent/rigs/integrated/motion_hands.py",
-      "bytes": 12045,
-      "sha256": "0cace383509e3de83f8466f6e7db8371631780700796979799b563fb24e60a3d"
+      "bytes": 13233,
+      "sha256": "1819af6cdc8ca11e9005e57de3398cb724267c512342f64b01e2393a5de93154"
     },
     {
       "path": "maya_agent/rigs/integrated/motion_library.py",
-      "bytes": 26997,
-      "sha256": "f7ec28d9c07dfd90dd006f0a1d49cccd8f888a8fa36e6b45b1239cc85b79fea1"
+      "bytes": 29407,
+      "sha256": "47034d26db2b0e787d8b916242628317441e5113888204a2f0a2c6654fa5658a"
+    },
+    {
+      "path": "maya_agent/rigs/integrated/motion_match.py",
+      "bytes": 6617,
+      "sha256": "093950cdd8bda12d70ff5e3debdaf3a0e07ee1415f7773343c19ba782eec4231"
     },
     {
       "path": "maya_agent/rigs/integrated/motion_neck.py",
@@ -446,11 +451,6 @@
       "path": "maya_agent/rigs/integrated/motion_support.py",
       "bytes": 9330,
       "sha256": "defa67fdcd01ac44757ee56464c41b58d3227e113c1bb0e4b901da98689f2e54"
-    },
-    {
-      "path": "maya_agent/rigs/integrated/motion_ui.py",
-      "bytes": 13046,
-      "sha256": "a29aadc4e793fc23520bf569ef34c8b5e933b589d73d05bfc68df1e058fa564d"
     },
     {
       "path": "maya_agent/rigs/integrated/motion_wrist.py",
@@ -474,13 +474,38 @@
     },
     {
       "path": "maya_agent/rigs/integrated/standard_pose.py",
-      "bytes": 13558,
-      "sha256": "9becbacba3a2840f1e176c3740505d76ae991c1d8dfb9af1fca56f95599cbb7a"
+      "bytes": 13564,
+      "sha256": "186f04d30c47e4f1570e6d39a6e01ceb9a93c6c97919b9eac4728020f0623741"
+    },
+    {
+      "path": "maya_agent/rigs/integrated/studio_client.py",
+      "bytes": 8390,
+      "sha256": "fe92f9e39c42a8197817e6408255876c81599b78cc8518ca7ec1b6b12d2504df"
+    },
+    {
+      "path": "maya_agent/rigs/integrated/studio_connection.py",
+      "bytes": 5383,
+      "sha256": "0255018b679ce3c8301ebc17ff40af0ca0a8da361a0d57047b2d675842e2b0d2"
+    },
+    {
+      "path": "maya_agent/rigs/integrated/studio_solve.py",
+      "bytes": 26991,
+      "sha256": "50e03d415b83ae586b660dffd752a472cb5e9b7e6ef16f808c7de38603fc2e77"
+    },
+    {
+      "path": "maya_agent/rigs/integrated/studio_transfer.py",
+      "bytes": 5602,
+      "sha256": "acc0e5fe6e8108fe82c9aecd00e66eb9124eef1630860959a2efe206cbef4c4e"
+    },
+    {
+      "path": "maya_agent/rigs/integrated/studio_ui.py",
+      "bytes": 31530,
+      "sha256": "bcf83d01f82b5b0410819cdaa6adab0085b470b59a11242f3d6d1461335d360e"
     },
     {
       "path": "maya_agent/rigs/integrated/ui.py",
-      "bytes": 33821,
-      "sha256": "14b03c5bc77e332c17ab33326fdbd5051da7adf7f269f723d057127f601689c1"
+      "bytes": 34049,
+      "sha256": "cff15b993bd729acce28852278701ec5e0e7ff1e3c3d8339397f3277e572f8d2"
     },
     {
       "path": "maya_agent/rigs/key_companions.py",
@@ -504,8 +529,8 @@
     },
     {
       "path": "maya_agent/rigs/live_edit.py",
-      "bytes": 31445,
-      "sha256": "3dce3daada094bed058ae9b3579cf9dd8dd1e3f4fa75a310fd50d9eb4ecb84cb"
+      "bytes": 31667,
+      "sha256": "708e9fec63d07d847fb867e8da666ec59d1203d5fc11c69a6c9321de23ae52b7"
     },
     {
       "path": "maya_agent/rigs/live_layers.py",
@@ -526,96 +551,6 @@
       "path": "maya_agent/rigs/maya_live_edit_undo.py",
       "bytes": 1294,
       "sha256": "a27f8dfccc27e205ffbee87eba5bae04cfe8b12d30114eb488a750426e26aaa7"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/README.md",
-      "bytes": 18627,
-      "sha256": "b5031fa6221ca07c4906af69a073970f4741138b4dd56142caf420cff37f71da"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/__init__.py",
-      "bytes": 169,
-      "sha256": "79a9f56c5709c9e7b2d29009eae35586d8cb552d42c5a2fb9bc980c30cec4b64"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/animation_curves.py",
-      "bytes": 9167,
-      "sha256": "61f68f5e71222b8e80d76641e40d415614f7c272ef3f4dee9666ced9f953eecd"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/camera_animation.py",
-      "bytes": 12804,
-      "sha256": "d633051e503b47d8f659ddac57efa2fcf1ababfe3a9d4f48a6a9b0ef9c65c2a5"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/export_animation.py",
-      "bytes": 7739,
-      "sha256": "e8e53341c114019b9e87e0b93a21f86346f7a021fbfa5ad12f54b2ccba010ccc"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/export_cameras.py",
-      "bytes": 3221,
-      "sha256": "1ab76746c0383272384796a321b4e5dc731c895d6e505b83f2b6a7e9164df8d7"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/export_mesh_appearance.py",
-      "bytes": 6052,
-      "sha256": "ec4e234393ad67348d4f217c59292ec19045793ac57f5772f2529d9bb083496a"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/export_mesh_shading.py",
-      "bytes": 1563,
-      "sha256": "cf889de1e01a2a0bd596907de3235dac3659a540e74caa01620f760ba9c8ca0e"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/export_modes.py",
-      "bytes": 12441,
-      "sha256": "29e791c9958465f29733e14a158b0d7faf72133aa287662a4e18f4b99db34802"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/export_portable_graph.py",
-      "bytes": 26882,
-      "sha256": "86626b7a5447d60ea065ef3638f9d2a124f113a2eda8c1d9c5f54d41d01b2af4"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/export_selection.py",
-      "bytes": 3614,
-      "sha256": "c2f69f2e4ee0293f370026b1aff0ad84b0a56ac5bff96d660808ec1029be4d7b"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/export_snapshot.py",
-      "bytes": 11203,
-      "sha256": "1eb17e10577471d398cb4bb3c3d5cbb76d7f32d5301cc45baf07384d246deb11"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/mobile_animation_io.py",
-      "bytes": 17154,
-      "sha256": "00940a32f3697b3d47cedd6c0bb4ba579c703c18b49aee5231c0af1b64cc185a"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/backend/mobile_identity.py",
-      "bytes": 1337,
-      "sha256": "3b65f749c57fba20814923a0c55be7fd9f339435d9b231df1b24a568fe6aac50"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/server/README.md",
-      "bytes": 1277,
-      "sha256": "312f84aa55419e4ea91dd015b297759460c04e438f7d558806aff7acfbeeb76e"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/server/maya_mobile_exchange_server.py",
-      "bytes": 7802,
-      "sha256": "ca90d843067163072d6b9f3ab32302ff688e33838f4bfdd446780d1892e4e41e"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/service.py",
-      "bytes": 14202,
-      "sha256": "ada53cb1db9202f6329123dfe00ea8601d7d34fa70a2ef9685df97601bb64aef"
-    },
-    {
-      "path": "maya_agent/rigs/mobile_io/ui.py",
-      "bytes": 17918,
-      "sha256": "b0e199f25ab7490f9a6c0daf1caa01fee54efea03057a7ebb6f5622a1dd0f646"
     },
     {
       "path": "maya_agent/rigs/native_constraints.py",
@@ -778,19 +713,475 @@
       "sha256": "3cb63a36d8d5f9a3e8823887d7fdfc8f58811c0e77c5ed6b1e97892d51f64f47"
     },
     {
-      "path": "使用说明.md",
-      "bytes": 19458,
-      "sha256": "01cd9984566a8a306e48a019aca53eb009f7e5efe7d8beaf144ce0be3296f44f"
+      "path": "motion_studio/.gitignore",
+      "bytes": 95,
+      "sha256": "f2f5684216e5b605ad347d545c0303d32e294be6daa1021c21e1f4bce12d70c9"
     },
     {
-      "path": "安装手机互通.py",
-      "bytes": 1564,
-      "sha256": "9fce70590e4089ba4073999f8091d106ed254b40f49e237a44f4f3783d69bee3"
+      "path": "motion_studio/.prettierrc.json",
+      "bytes": 89,
+      "sha256": "b3623978ce6ae350dab229fad15682dfc13be710ce374585ef4c4772aabc8832"
+    },
+    {
+      "path": "motion_studio/README.md",
+      "bytes": 23121,
+      "sha256": "59b0a0f4898460e8c66aa5b435e88041d964c30a5b8f976b8f9130b7f18e7c53"
+    },
+    {
+      "path": "motion_studio/dist/assets/browser-BwYmFeSR.js",
+      "bytes": 10689,
+      "sha256": "0d101555327f5fe90b55049fd8ccfc0d30736e6e57397f79089b452658acddcb"
+    },
+    {
+      "path": "motion_studio/dist/assets/index-C5JuTQLE.js",
+      "bytes": 370321,
+      "sha256": "b66d935147f2f848260b434736550b53d7b989d45b479d0642d4e7207e702a35"
+    },
+    {
+      "path": "motion_studio/dist/assets/index-DK-rfn3f.css",
+      "bytes": 47231,
+      "sha256": "fe5f975d6ceb19f468a7a17a6d6d3ad452f91b4c066570ce2d4b161ad4eb5ce1"
+    },
+    {
+      "path": "motion_studio/dist/assets/react-Cgg2GOmP.js",
+      "bytes": 11322,
+      "sha256": "c9c21267c15d080c501feee2ba7978ab1ebf792e34c1675e10cd8dfee46f5093"
+    },
+    {
+      "path": "motion_studio/dist/assets/three-BhPGgN9-.js",
+      "bytes": 523160,
+      "sha256": "0a23ceee3f3c45d7bcd46b022ad6773a5b053373bc57f417a7406be2b61a0df9"
+    },
+    {
+      "path": "motion_studio/dist/index.html",
+      "bytes": 714,
+      "sha256": "764ec7e09b418f29de0664d536cd6f809ed5997dfcb79e3d4842f65a1f70f065"
+    },
+    {
+      "path": "motion_studio/dist/mark.svg",
+      "bytes": 205,
+      "sha256": "c40bd8bfbd60c94b81fc4a6d9db243c2957d6e55961f2ba6f0a869f17888c4bb"
+    },
+    {
+      "path": "motion_studio/fbx_aliases.py",
+      "bytes": 6537,
+      "sha256": "43da9bc66238ff4bb7e292107006f5c6be326315aebf8f368dbdc8b88bf43d89"
+    },
+    {
+      "path": "motion_studio/fbx_contacts.py",
+      "bytes": 7580,
+      "sha256": "26bd2ca1b8917dfa5db033c9c63b0c49672651b57011c2bca98083270bb1c6f8"
+    },
+    {
+      "path": "motion_studio/fbx_interpolation.py",
+      "bytes": 4178,
+      "sha256": "85aebb4f2256d20fbfbfcdb2ef263b3b23ad3cdd0d3deee7e76747708422170b"
+    },
+    {
+      "path": "motion_studio/fbx_math.py",
+      "bytes": 3024,
+      "sha256": "ccc3f6635313cdedfb93a59d8e7aed2dfcdea08cd913c7f9bb281922be8ee03f"
+    },
+    {
+      "path": "motion_studio/fbx_motion.py",
+      "bytes": 39670,
+      "sha256": "2932561478f1ee90ff3419ec3eea793a1791cbbb976563c9416d4555e75478a9"
+    },
+    {
+      "path": "motion_studio/fbx_retarget.py",
+      "bytes": 32729,
+      "sha256": "bc6ffea219d882ea20637b3944884cb185026cc567b2af776597851b025ca568"
+    },
+    {
+      "path": "motion_studio/fbx_skeleton.py",
+      "bytes": 37425,
+      "sha256": "306c7fa91874c96ed8046cda500ddce6090a14528e62f948ae52e7c6f133b716"
+    },
+    {
+      "path": "motion_studio/home_access.py",
+      "bytes": 4371,
+      "sha256": "d571cd22d64d1b94b99e6e5b9d8189280600bbed987ed2e441748476525c2853"
+    },
+    {
+      "path": "motion_studio/home_login.html",
+      "bytes": 1817,
+      "sha256": "570cfbd575c7fa3ea4b6696b508cdcbb64a43338a6cd21859c2b711c3cbe82b9"
+    },
+    {
+      "path": "motion_studio/index.html",
+      "bytes": 464,
+      "sha256": "c44db71151495f6c8c202caa45d80d7b12c4beb185923e803eda5fff2bb8774c"
+    },
+    {
+      "path": "motion_studio/launch.py",
+      "bytes": 3677,
+      "sha256": "79cab6b7741d5a99d0b9626c606092d79375a30539fefac426a66ad4401d23f4"
+    },
+    {
+      "path": "motion_studio/library.py",
+      "bytes": 19029,
+      "sha256": "9615a7866095eed998fa167d3ba8a9bbbabe5d26f1cd347314e2590db8936b92"
+    },
+    {
+      "path": "motion_studio/maya_bridge.py",
+      "bytes": 4645,
+      "sha256": "f831be60cc0f0b453e10acb1189188acdce86b10939441a5a689defb291e4c9f"
+    },
+    {
+      "path": "motion_studio/maya_delivery.py",
+      "bytes": 12329,
+      "sha256": "646a56c519cd357a549288839716d9882171a5aa7374eff05b9792f00483e19b"
+    },
+    {
+      "path": "motion_studio/maya_mix.py",
+      "bytes": 8487,
+      "sha256": "562ee678ad20276ea2a053a48db363ca812c1a4e5cd2772285a1586d10757ef8"
+    },
+    {
+      "path": "motion_studio/package-lock.json",
+      "bytes": 63519,
+      "sha256": "a09c40a94b125fc73bfea4d0b2f403ea4d4724f45323793f3229ffa9f48481d1"
+    },
+    {
+      "path": "motion_studio/package.json",
+      "bytes": 649,
+      "sha256": "1b97d2e2839a778668e02c442f30c59ba159698f7a0fea670456d08bbe229928"
+    },
+    {
+      "path": "motion_studio/public/mark.svg",
+      "bytes": 205,
+      "sha256": "c40bd8bfbd60c94b81fc4a6d9db243c2957d6e55961f2ba6f0a869f17888c4bb"
+    },
+    {
+      "path": "motion_studio/requirements.txt",
+      "bytes": 107,
+      "sha256": "595a9bb2b9f87afe8acd2d3fe78f85fd9bd3e5cf7b695229730c83434bb31997"
+    },
+    {
+      "path": "motion_studio/server.py",
+      "bytes": 16742,
+      "sha256": "9143c957d93d09fea55220c2310c3dcb705c23b395b3f26aa3aaab8e00eef0f6"
+    },
+    {
+      "path": "motion_studio/src/Common.jsx",
+      "bytes": 5050,
+      "sha256": "c416c7def28af7b44afd609b53ea66232f5c8b353a104f0745c13da9437c9c3e"
+    },
+    {
+      "path": "motion_studio/src/Dialogs.jsx",
+      "bytes": 39968,
+      "sha256": "a4ed05907775b51c2c551d9474360d6cc41fb1f68de21d59f5c995205456c271"
+    },
+    {
+      "path": "motion_studio/src/FBXMap.jsx",
+      "bytes": 23774,
+      "sha256": "724c57380e2e5c974b01f47ccfdeffcb92d28db9d9677d49d5019a1fb2a773f2"
+    },
+    {
+      "path": "motion_studio/src/Library.jsx",
+      "bytes": 17824,
+      "sha256": "2b9b0870a7ec5088bd34daedfa9ff14351c6445231e132656a4d3d176be060df"
+    },
+    {
+      "path": "motion_studio/src/MayaExport.jsx",
+      "bytes": 8285,
+      "sha256": "07dafdd5f28183d76c874deb5cf9819cf8835676a2ec339e885f8e93d256202f"
+    },
+    {
+      "path": "motion_studio/src/Report.jsx",
+      "bytes": 8362,
+      "sha256": "02b4e70396b7d9508f0ac76b27168ba4ea894a10e91b875a9a3d017943c505c5"
+    },
+    {
+      "path": "motion_studio/src/Retarget.jsx",
+      "bytes": 18155,
+      "sha256": "eb64e31b6718ef0e656aca2b31588a7cda86c6c0f04f90e9a2939a04da29ab7f"
+    },
+    {
+      "path": "motion_studio/src/SourceSkeleton.jsx",
+      "bytes": 11063,
+      "sha256": "aa2b46caf721673a90c8106fac2acd08454bdf2fb51da7ab2e758deeb7d975ca"
+    },
+    {
+      "path": "motion_studio/src/StandardView.jsx",
+      "bytes": 8057,
+      "sha256": "87fc0a5f97ea7f1c57215202463ef3434e5a7b9bdc4264a076b77a16892cde77"
+    },
+    {
+      "path": "motion_studio/src/Timeline.jsx",
+      "bytes": 20766,
+      "sha256": "2396e1056e7ce5865e7c1e47d60a9f3496fec4b2271efcaa978f417574987ffb"
+    },
+    {
+      "path": "motion_studio/src/Viewport.jsx",
+      "bytes": 11921,
+      "sha256": "9c32ebedf8d5f357984d5c7dd4a432cea0bdd883c0adad09a8ae215ddb13123f"
+    },
+    {
+      "path": "motion_studio/src/api.js",
+      "bytes": 6690,
+      "sha256": "c35af03d758bb59587a74a25225415c4228147c4c129e0d4d51689bf2eaa6284"
+    },
+    {
+      "path": "motion_studio/src/exportTangents.js",
+      "bytes": 3085,
+      "sha256": "69dd2fc50169654ee09eca88730410f50abed95000dace378ccbd3d227f7c09f"
+    },
+    {
+      "path": "motion_studio/src/fbx.css",
+      "bytes": 9616,
+      "sha256": "b742abfc38b9a4857267a656c659d5f47d9ebcb480805e9008401e1f3b2a97eb"
+    },
+    {
+      "path": "motion_studio/src/fbxMapData.js",
+      "bytes": 6436,
+      "sha256": "73df0781e3b5739636f560da5ac6332df6835dfe0aa61c512db62c82b0ca0b24"
+    },
+    {
+      "path": "motion_studio/src/main.jsx",
+      "bytes": 9392,
+      "sha256": "570d342a3583028a903d7e49ec55eb9649e580df629d2a8f7b63d529909921b6"
+    },
+    {
+      "path": "motion_studio/src/mayaMix.js",
+      "bytes": 4870,
+      "sha256": "fbb0c49117f48601d4754fd8ea9a0e01e2a881f3cebd6dc4a058c18272cb2f7b"
+    },
+    {
+      "path": "motion_studio/src/pose.js",
+      "bytes": 23559,
+      "sha256": "0bd443664759947b574d7fa90b9d7aeeccb071840d3eceb961263bad3b02c59e"
+    },
+    {
+      "path": "motion_studio/src/render.js",
+      "bytes": 20186,
+      "sha256": "3b6b21db115d5483fccf41ca96cb03d9c03c8982b691639f11fc869229c58545"
+    },
+    {
+      "path": "motion_studio/src/sequence.js",
+      "bytes": 12917,
+      "sha256": "529f13a9ad73b41af302d79582a5df6000e18ffcf537a7eb72557d506403ac7f"
+    },
+    {
+      "path": "motion_studio/src/standard.css",
+      "bytes": 2848,
+      "sha256": "5896fd379572992798cd2fb5766ad26cd3ee357636ba0094c6e2846ad974b475"
+    },
+    {
+      "path": "motion_studio/src/standardDisplay.js",
+      "bytes": 2856,
+      "sha256": "67f5e6e7659ad87c5fcea6b37ec5b36fc1c8f82ff068d24bed36b5437060c43c"
+    },
+    {
+      "path": "motion_studio/src/studio.js",
+      "bytes": 18386,
+      "sha256": "3c8ec85a47d3605b2d0ee1ef8159499e7e1b4138624624de90ec799f38be526d"
+    },
+    {
+      "path": "motion_studio/src/style.css",
+      "bytes": 47109,
+      "sha256": "e3addbcee43e59153df1ba364f0ff6dd57ffb65995f8ae0e414bb8381ff41885"
+    },
+    {
+      "path": "motion_studio/standard_motion.py",
+      "bytes": 7744,
+      "sha256": "787abfda5b26b3fd9021d68a092e24c5beb1f929ae6851df5be1340273e8b0c2"
+    },
+    {
+      "path": "motion_studio/standard_rig.py",
+      "bytes": 4511,
+      "sha256": "b56a6a468f3767cc9722ae1b3be591a220295d53adfa636117d1b65b2b189016"
+    },
+    {
+      "path": "motion_studio/tests/expected.mjs",
+      "bytes": 2058,
+      "sha256": "4eab7c592a261d3f2ca38120e48d0a150e8852cedf7fe6ea4de38b008cc948f6"
+    },
+    {
+      "path": "motion_studio/tests/fbxMap.test.mjs",
+      "bytes": 6428,
+      "sha256": "86fe84443bb8d856a56cd9822854e63ab3b2c04f8be6debd70f19130cb7d1de8"
+    },
+    {
+      "path": "motion_studio/tests/fbx_fixture.py",
+      "bytes": 4120,
+      "sha256": "4d7d2f257e16a8c380234d9e648a1a5f4c8036a2c432529d1bf893ecfa41800e"
+    },
+    {
+      "path": "motion_studio/tests/mayaMix.test.mjs",
+      "bytes": 1494,
+      "sha256": "2bc7efbfe16b98d919d57edf82049a32eb97eaf10450679feb4485b8a1052f9c"
+    },
+    {
+      "path": "motion_studio/tests/maya_export.mjs",
+      "bytes": 9384,
+      "sha256": "cd79871f171154ea63074b26b98ca370866da3c4007ba534089f5408af8d4609"
+    },
+    {
+      "path": "motion_studio/tests/motion.test.mjs",
+      "bytes": 19551,
+      "sha256": "1c219e9443879d43daec23e947a69f2be7aa3a78ac686bce5bf51e60eed3d910"
+    },
+    {
+      "path": "motion_studio/tests/partial_native.py",
+      "bytes": 4089,
+      "sha256": "ba23a28f662d81f0a55c1cffee0bd1ea9b60b66a1e1df1e7f0f5e5c4b2b74f77"
+    },
+    {
+      "path": "motion_studio/tests/retarget.mjs",
+      "bytes": 8285,
+      "sha256": "f6ce72619d94d4fac54e07821b0bcc5036427b7d5479d8800facb50451c9a2d7"
+    },
+    {
+      "path": "motion_studio/tests/run_web.py",
+      "bytes": 1858,
+      "sha256": "1a33a5916098bb85db176b45261dcd6368d71a9f68fe9de17cf67064936eebf8"
+    },
+    {
+      "path": "motion_studio/tests/test_catalog.py",
+      "bytes": 11090,
+      "sha256": "cce4f940e3ad5bb31c2c9d2864eb2e3ac3d2650014dac1849ed4d42b2e2a092a"
+    },
+    {
+      "path": "motion_studio/tests/test_centers.py",
+      "bytes": 4477,
+      "sha256": "cf852a455325b41f7d15733825674a6a2108b5137a9f494f240094b1ea534685"
+    },
+    {
+      "path": "motion_studio/tests/test_fbx.py",
+      "bytes": 36586,
+      "sha256": "213d769e7d31ab426f4db93ac5f0998c68dd48fd08f0223d6024e08ad136a24a"
+    },
+    {
+      "path": "motion_studio/tests/test_fbx_aliases.py",
+      "bytes": 5013,
+      "sha256": "08a733c1d4badab868ba25812b674560d2542186f71ca772797f18d0739186da"
+    },
+    {
+      "path": "motion_studio/tests/test_home_access.py",
+      "bytes": 3921,
+      "sha256": "f6dae6dc28430e67918e57f3fcb2c112827b7063cf880c01b1d96fba0487dff1"
+    },
+    {
+      "path": "motion_studio/tests/test_interpolation.py",
+      "bytes": 4312,
+      "sha256": "7b3bab14aae489886c9cf8f19a5bf05d386be48f401b05bdf55fd9b056ad2e52"
+    },
+    {
+      "path": "motion_studio/tests/test_lift.py",
+      "bytes": 3715,
+      "sha256": "6b2b06229c392e43a85c543816e4940cda066c371adc7eb38abd05f9cb6ec963"
+    },
+    {
+      "path": "motion_studio/tests/test_mapping_validation.py",
+      "bytes": 9764,
+      "sha256": "7e00095931931e9dbfe2a430e4cb1f74cfd49cbfb16de0d2f023353b359c6802"
+    },
+    {
+      "path": "motion_studio/tests/test_maya_delivery.py",
+      "bytes": 14235,
+      "sha256": "35325b960cd95ce3fdbf741670ee08b7d3d5ecca4d1d75a1dde67205efd90caf"
+    },
+    {
+      "path": "motion_studio/tests/test_maya_mix.py",
+      "bytes": 5412,
+      "sha256": "70857e68be70213a13c532148ccbd519bed43a753e260868a75870eb55d545a7"
+    },
+    {
+      "path": "motion_studio/tests/verify_fbx.py",
+      "bytes": 4383,
+      "sha256": "973037656df523058a10d198b6dacdee10163d50cf49166e7af37fb630f4e385"
+    },
+    {
+      "path": "motion_studio/tests/verify_maya.py",
+      "bytes": 10600,
+      "sha256": "be5f979812a9ae33d2f4a0a74462e9d1f29ea7497687fb8db79028d826e24fb3"
+    },
+    {
+      "path": "motion_studio/tests/web.mjs",
+      "bytes": 16476,
+      "sha256": "66de5c4f42dfc51fc52c1990feec5374daeafc9bcd52e145033af82fbac1bc9d"
+    },
+    {
+      "path": "motion_studio/tools/build_fbx_reader.py",
+      "bytes": 2676,
+      "sha256": "809e3ff3ffb9e60752faf562f5ee6013149cedf59af93ca766be7d7d6471dc7f"
+    },
+    {
+      "path": "motion_studio/tools/curve_fit.py",
+      "bytes": 1725,
+      "sha256": "fbf6b72aab4c194da02eb1fbd9af475799b1679f111c74cdf677be6a07ce6efc"
+    },
+    {
+      "path": "motion_studio/tools/fbx_reader.cpp",
+      "bytes": 8821,
+      "sha256": "9353a39c0bb1703e7e33d9e0f6985a66f3bfa830bce7d89b254044f62e3936e2"
+    },
+    {
+      "path": "motion_studio/tools/fbx_reader.exe",
+      "bytes": 574976,
+      "sha256": "7677fb2aead81bef381d9d295c5e14dbebc22436c88140594e73d1e362f5de50"
+    },
+    {
+      "path": "motion_studio/tools/native_cache.py",
+      "bytes": 18679,
+      "sha256": "10816c368aa17d336cd63569efdbd8944d6b275d5f61fd2e3c311d8620fc57bd"
+    },
+    {
+      "path": "motion_studio/tools/ufbx-LICENSE.txt",
+      "bytes": 2631,
+      "sha256": "0dd48ebadf52273c736256325c8f078c03c8bb4facee22a4122de0ad3f615391"
+    },
+    {
+      "path": "motion_studio/tools/write_fbx.py",
+      "bytes": 6168,
+      "sha256": "2959842cad5d0f6d68eb5fb2c6ac85db289a710fc7e1e09f2c1f65b0205c7fec"
+    },
+    {
+      "path": "motion_studio/vite.config.js",
+      "bytes": 379,
+      "sha256": "3b6b95f587423b2586ba5013517516703d5f74254dce3797541e30c1b633128c"
+    },
+    {
+      "path": "motion_studio/worker.py",
+      "bytes": 16201,
+      "sha256": "6438c5678ac44e677801b1615c8b18cd3ceeb182c9ce90efc1fba674ca70bb29"
+    },
+    {
+      "path": "motion_studio/停止动作库.cmd",
+      "bytes": 100,
+      "sha256": "56e2df0a968f5c4cc5865b153793b3ce9d3819f8ca15ceeb8cb07a5bd3d3e4d2"
+    },
+    {
+      "path": "motion_studio/启动动作库.cmd",
+      "bytes": 93,
+      "sha256": "8094f274b0209a867d454199ffd3da2791561fb96e1cce32e02be518665fdf47"
+    },
+    {
+      "path": "使用说明.md",
+      "bytes": 18866,
+      "sha256": "4f3dda5ac39a87ddb0753e4c34f4c6789ecafe3737c3dcdd6c77af847aced1c8"
+    },
+    {
+      "path": "动序使用说明.md",
+      "bytes": 8887,
+      "sha256": "22407eee936fcaa6bcdd2a40f6fc0b37eb9e797e5f588864f4bbd0faff2c2a10"
+    },
+    {
+      "path": "启动家庭动作库.sh",
+      "bytes": 1007,
+      "sha256": "eb6b91de075fa58412fef0e6fe4e9bd67919be299c612ca967103919f4acc549"
     },
     {
       "path": "安装插件.py",
-      "bytes": 2974,
-      "sha256": "78bda289e88df7cdc25757e8e39b2f7d9bd34ddf6a3e2a67d6d9acba45cb62ed"
+      "bytes": 7828,
+      "sha256": "d620a7f4638456003b0fc7a8907a9d63a734feb424642a1e5168e792ac3d004f"
+    },
+    {
+      "path": "家庭服务器使用说明.md",
+      "bytes": 4331,
+      "sha256": "7428633a1720d503dcd07b61dd6fcf778da2ec6c322746cdc782ff6919f65aab"
     }
-  ]
+  ],
+  "motion_studio_version": "1.8.0"
 }

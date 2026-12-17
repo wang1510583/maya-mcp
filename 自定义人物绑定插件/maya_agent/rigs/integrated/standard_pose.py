@@ -49,7 +49,8 @@ def _rotate(part, role, goal, move=False):
 def _point(part, role, position):
     node = part['controls'][role]
     control = part['zero_controls'][role]
-    vector = (position-_position(node))*om.MMatrix(c.getAttr(node+'.parentInverseMatrix[0]'))
+    parent = live_edit._parent_frame(node)
+    vector = (position-_position(node))*parent.inverse()
     for axis, delta in zip('XYZ', vector):
         plug = control+'.translate'+axis
         c.setAttr(plug, c.getAttr(plug)+delta/zero_channels.gain(plug))

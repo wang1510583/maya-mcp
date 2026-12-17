@@ -39,7 +39,7 @@ export function mixPose(a, b, w, mask) {
   return out
 }
 
-export function sample(clip, time) {
+export function sample(clip, time, model) {
   const { times, values, boneCount } = clip,
     n = boneCount * 10
   if (time <= times[0] || times.length === 1) return values.slice(0, n)
@@ -52,7 +52,23 @@ export function sample(clip, time) {
     else h = m
   }
   const alpha = (time - times[l]) / (times[h] - times[l])
-  return mixPose(values.subarray(n * l, n * h), values.subarray(n * h, n * (h + 1)), alpha)
+  const a = values.subarray(n * l, n * h), b = values.subarray(n * h, n * (h + 1))
+  const out = mixPose(a, b, alpha)
+  // Interpolating local rotations alone traces an arc through the ground.
+  // Preserve the two endpoint clearances only on fitted FBX previews.
+  if (model && clip.solved?.method === 'human' && alpha > 1e-7 && alpha < 1 - 1e-7) {
+    const toes = clip.toePins?.filter((pin) => times[l] >= pin.start - 1e-7 && times[h] <= pin.end + 1e-7)
+    blendFeet(model, a, b, alpha, out, true, toes)
+    for (const pin of clip.handPins || []) {
+      if (times[l] < pin.start - 1e-7 || times[h] > pin.end + 1e-7) continue
+      const chain = model.chains[pin.part]
+      if (!chain?.[2]) continue
+      const start = world(model, a)[chain[2]], end = world(model, b)[chain[2]]
+      solveIK(model, out, chain, start.pos.lerp(end.pos, alpha))
+      localWorldRot(model, out, chain[2], start.rot.slerp(end.rot, alpha))
+    }
+  }
+  return out
 }
 
 // All translations in the player are centimetres. Y is up and +Z faces camera.
@@ -304,13 +320,13 @@ function solveContact(model, out, part, worldPoint, height, constraint) {
   const fk = world(model, out)
   const desired = worldPoint.clone()
   desired.y = fk[chain[2]].pos.y + height - clearance(model, fk, part)
-  if (constraint) fitStride(fk[chain[0]].pos, desired, constraint.limit)
+  if (constraint) fitStride(fk[chain[0]].pos, desired, constraint.limit, constraint.inner)
   solveIK(model, out, chain, desired, 1, constraint?.hint)
 }
 
 // For a crossfade, preserve the contact heights of the two original poses
 // instead of letting a rotation interpolation swing a planted foot in an arc.
-export function blendFeet(model, a, b, w, out) {
+export function blendFeet(model, a, b, w, out, contactOnly = false, toes) {
   if (w <= 0 || w >= 1) return out
   const left = world(model, a),
     right = world(model, b)
@@ -319,8 +335,31 @@ export function blendFeet(model, a, b, w, out) {
     if (foot == null) continue
     const start = clearance(model, left, part),
       end = clearance(model, right, part)
+    if (contactOnly && Math.min(start, end) > model.hipHeight * 0.03 &&
+        left[foot].pos.distanceTo(right[foot].pos) > model.hipHeight * .0002) continue
     const goal = left[foot].pos.clone().lerp(right[foot].pos, w)
-    solveContact(model, out, part, goal, start * (1 - w) + end * w)
+    if (toes?.some((pin) => pin.part === part)) {
+      // During push-off the heel moves in an arc around a planted toe.
+      // Interpolate the ground contact, then recover the ankle from it.
+      const toe = model.soles?.[part]?.find((v) => v.role === 'toe_end')
+      if (toe) {
+        const point = (fk) => {
+          const p = fk[toe.index]
+          return new Vector3(...toe.point).multiply(p.scale).applyQuaternion(p.rot).add(p.pos)
+        }
+        const fk = world(model, out)
+        goal.copy(point(left)).lerp(point(right), w).sub(point(fk)).add(fk[foot].pos)
+      }
+    }
+    const height = start * (1 - w) + end * w
+    let constraint
+    if (contactOnly) {
+      const [upper, knee] = model.chains[part]
+      const thigh = left[upper].pos.distanceTo(left[knee].pos)
+      const calf = left[knee].pos.distanceTo(left[foot].pos)
+      constraint = {limit: thigh + calf, inner: Math.abs(thigh - calf)}
+    }
+    solveContact(model, out, part, goal, height, constraint)
   }
   return out
 }
@@ -351,13 +390,19 @@ function limbGoal(src, input, from, base, to, turn) {
 
 // Preserve the vertical contact constraint first. Shorten a long horizontal
 // stride before it can force a bent leg against the IK extension limit.
-function fitStride(start, goal, limit) {
+function fitStride(start, goal, limit, inner = 0) {
   const dx = goal.x - start.x, dz = goal.z - start.z
   const distance = Math.hypot(dx, dz)
   const radius = Math.sqrt(Math.max(0, limit * limit - (goal.y - start.y) ** 2))
   if (distance > radius) {
     goal.x = start.x + dx * (radius / distance)
     goal.z = start.z + dz * (radius / distance)
+  } else if (inner > 0) {
+    const minRadius = Math.sqrt(Math.max(0, inner * inner - (goal.y - start.y) ** 2))
+    if (distance < minRadius) {
+      goal.x = start.x + (distance ? dx * minRadius / distance : 0)
+      goal.z = start.z + (distance ? dz * minRadius / distance : minRadius)
+    }
   }
   return goal
 }

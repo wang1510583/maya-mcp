@@ -1,6 +1,7 @@
-"""Motion Studio. Loopback-only web app with an isolated Maya batch worker."""
+"""Motion Studio. Local or private Tailscale web app with an isolated Maya batch worker."""
 
 import argparse
+import gzip
 import json
 import mimetypes
 import os
@@ -15,12 +16,25 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, unquote
 
 import library as lib
+import maya_bridge
+import home_access
+import maya_delivery
+from maya_delivery import deliveries
 import worker
 
 STATIC = lib.ROOT / "dist"
 picker_lock = threading.Lock()
 CONTROL = lib.DATA / "service.json"
 TOKEN = secrets.token_urlsafe(32)
+VERSION = "1.8.0"
+MAYA_POST = {
+    "/api/maya/heartbeat": "heartbeat",
+    "/api/maya/bye": "bye",
+    "/api/maya/deliver": "deliver",
+    "/api/maya/claim": "claim",
+    "/api/maya/complete": "complete",
+    "/api/maya/mix-solve": "mix_solve",
+}
 
 
 def pick(folder):
@@ -33,7 +47,7 @@ root=tk.Tk()
 root.withdraw()
 root.wm_attributes('-topmost',True)
 if sys.argv[1]=='folder':
-    val=filedialog.askdirectory(parent=root,title='选择包含 .rigmotion 动作的目录')
+    val=filedialog.askdirectory(parent=root,title='选择包含 .rigmotion 或 .fbx 动作的目录')
 else:
     val=filedialog.askopenfilename(parent=root,title='选择可信的自定义绑定角色场景（单角色）',filetypes=[('Maya','*.mb *.ma')])
 print(val or '')
@@ -57,11 +71,12 @@ root.destroy()
         picker_lock.release()
 
 
-def index():
+def index(remote=False):
     with lib.LOCK:
         db = lib.read(lib.DB)
         return dict(
-            version="1.0.0",
+            version=VERSION,
+            remote=remote,
             engine=bool(worker.MAYA),
             characters=[
                 worker.actor_state(a, db["motions"]) for a in db["characters"].values()
@@ -79,9 +94,8 @@ def update(obj):
         folder = pick(True) if op == "folder" else lib.LIBRARY
         if not folder:
             return dict(cancelled=True)
-        result = lib.sync(Path(folder))
-        if worker.MAYA:
-            worker.previews()
+        result = lib.sync(Path(folder), include_fbx=op == "folder")
+        worker.previews()
         return result
     if op == "register":
         scene = pick(False)
@@ -111,7 +125,9 @@ def update(obj):
     if op == "locate":
         folder = lib.MOTIONS
         if obj.get("id") and os.name == "nt":
-            target = folder / (lib.identifier(obj["id"]) + ".rigmotion")
+            target = lib.motion_path(
+                lib.read(lib.DB)["motions"][lib.identifier(obj["id"])]
+            )
             lib.require(target.is_file(), "找不到该动作的本机副本")
             subprocess.Popen(["explorer.exe", "/select,", str(target)])
         elif os.name == "nt":
@@ -122,16 +138,22 @@ def update(obj):
             )
         return dict(ok=True)
     result = lib.edit(obj)
-    if obj.get("archived") is False and worker.MAYA:
+    if obj.get("archived") is False:
         worker.previews()
     return result
+
+
+class StudioServer(ThreadingHTTPServer):
+    def service_actions(self):
+        super().service_actions()
+        maya_delivery.expire_all()
 
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "MotionStudio/1"
 
     def log_message(self, fmt, *args):
-        if args and str(args[0]).startswith("GET "):
+        if args and str(args[0]).startswith(("GET ", "POST /api/maya/heartbeat ")):
             return
         if sys.stderr:
             super().log_message(fmt, *args)
@@ -176,7 +198,24 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self):
         host = self.headers.get("Host", "").lower()
         origin = self.headers.get("Origin", "")
-        if (
+        route = unquote(urlsplit(self.path).path)
+        access = getattr(self.server, "home_access", None)
+        queue = deliveries
+        if access:
+            peer = self.client_address[0]
+            if not access.allowed(peer, self.headers):
+                return self.obj({"error": "请使用服务器显示的 Tailscale 地址"}, 403)
+            if self.command == "POST" and route == "/login":
+                return access.login(self)
+            if not access.authorized(self.headers, peer):
+                if self.command == "GET" and route in ("/", "/index.html", "/login"):
+                    return access.page(self)
+                return self.obj({"error": "请检查家庭服务器访问密钥或重新登录"}, 401)
+            if route == "/api/stop":
+                return self.obj({"error": "请在服务器上停止动作库"}, 403)
+            if route.startswith("/api/maya/"):
+                queue = maya_delivery.for_peer(peer)
+        elif (
             host
             not in (
                 "localhost:" + str(self.server.server_port),
@@ -187,7 +226,6 @@ class Handler(BaseHTTPRequestHandler):
             or self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site")
         ):
             return self.obj({"error": "仅支持本机同源操作"}, 403)
-        route = unquote(urlsplit(self.path).path)
         if self.command == "POST":
             if self.headers.get("X-Studio") != "1":
                 return self.obj({"error": "无效请求"}, 403)
@@ -206,36 +244,87 @@ class Handler(BaseHTTPRequestHandler):
                     self.obj(dict(ok=True))
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
+            if route in MAYA_POST:
+                return self.obj(getattr(queue, MAYA_POST[route])(json.loads(raw)))
+            if route == "/api/maya/send":
+                return self.obj(queue.send(json.loads(raw)["id"]))
+            if route == "/api/maya/solve":
+                return self.obj(maya_bridge.solve(json.loads(raw)))
+            if route == "/api/validate-fbx":
+                return self.obj(lib.fbx_importer().validate_mapping(json.loads(raw)))
+            if route == "/api/inspect-fbx":
+                options = json.loads(unquote(self.headers.get("X-FBX-Map", "{}")))
+                return self.obj(
+                    lib.fbx_importer().inspect(
+                        raw, lib.read(lib.DB), options.get("take", -1)
+                    )
+                )
             if route == "/api/upload":
                 name = unquote(self.headers.get("X-Filename", ""))
-                key, added = lib.add_motion(raw, name)
-                return self.obj(dict(id=key, added=added))
+                options = self.headers.get("X-FBX-Map")
+                config = json.loads(unquote(options)) if options else None
+                return self.obj(lib.import_motions(raw, name, config=config))
             if route == "/api/prepare":
-                return self.obj(dict(jobs=worker.previews() if worker.MAYA else []))
+                return self.obj(dict(jobs=worker.previews()))
             if route == "/api/action":
-                return self.obj(update(json.loads(raw)))
+                obj = json.loads(raw)
+                if access and (obj.get("op") in ("register", "locate", "folder", "sync")
+                               or (obj.get("op") == "cache" and obj.get("refresh"))):
+                    return self.obj({"error": "远程动作库不支持此本机文件操作"}, 403)
+                return self.obj(update(obj))
             if route == "/api/fbx":
                 return self.obj(dict(id=worker.export_fbx(json.loads(raw))))
             raise FileNotFoundError()
         if route == "/api/health":
-            return self.obj(dict(app="motion-studio", version="1.0.0", pid=os.getpid()))
+            return self.obj(dict(app="motion-studio", version=VERSION, pid=os.getpid(), remote=bool(access)))
+        if route == "/api/maya/targets":
+            return self.obj(queue.targets())
+        if route.startswith("/api/maya/delivery/"):
+            return self.obj(queue.status(route[len("/api/maya/delivery/"):]))
+        if route.startswith("/api/maya/layout/"):
+            return self.obj(maya_bridge.layout(lib.identifier(route[len("/api/maya/layout/"):])))
+        if route == "/api/maya/selection":
+            return self.obj(queue.selection())
         if route == "/api/library":
-            return self.obj(index())
+            return self.obj(index(remote=bool(access)))
         if route.startswith("/api/"):
             command, *keys = route[5:].split("/")
             keys = [lib.identifier(k) for k in keys]
             if command == "project":
                 return self.send(lib.PROJECTS / (keys[0] + ".json"), "application/json")
             if command == "motion":
+                path = lib.motion_path(lib.read(lib.DB)["motions"][keys[0]])
                 return self.send(
-                    lib.MOTIONS / (keys[0] + ".rigmotion"), "application/json"
+                    path,
+                    "application/octet-stream"
+                    if path.suffix == ".fbx"
+                    else "application/json",
                 )
+            if command == "native":
+                return self.obj(maya_bridge.native(keys[0]))
+            if command == "standard":
+                row = lib.read(lib.DB)["motions"][keys[0]]
+                lib.require(row.get("sourceFormat") == "fbx", "请选择已导入的 FBX 动作")
+                importer = lib.fbx_importer()
+                from standard_rig import humanoid
+
+                payload = dict(model=humanoid(), clip=importer.preview(None, row))
+                data = gzip.compress(
+                    json.dumps(
+                        payload, separators=(",", ":"), allow_nan=False
+                    ).encode(),
+                    compresslevel=3,
+                )
+                self.response(200, "application/json", len(data), compressed=True)
+                self.wfile.write(data)
+                return
             if command in ("actor", "preview"):
-                actor = lib.read(lib.DB)["characters"][keys[0]]
+                db = lib.read(lib.DB)
+                actor = db["characters"][keys[0]]
                 path = (
                     lib.actor_dir(actor) / "model.json.gz"
                     if command == "actor"
-                    else worker.cache_file(actor, keys[1])
+                    else worker.cache_file(actor, keys[1], db["motions"][keys[1]])
                 )
                 return self.send(path, "application/json")
             if command == "output":
@@ -255,6 +344,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         except (FileNotFoundError, KeyError, IndexError):
             self.obj({"error": "资源不存在或预览尚未生成"}, 404)
+        except lib.MappingRequired as ex:
+            self.obj({"error": str(ex)[:400], "mapping": True}, 422)
         except (ValueError, TypeError, OverflowError) as ex:
             self.obj({"error": str(ex)[:400]}, 400)
         except Exception as ex:
@@ -267,6 +358,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8787)
+    parser.add_argument("--tailnet", action="store_true", help="仅监听本机 Tailscale IPv4，要求访问密钥")
     parser.add_argument("--actor", action="append", default=[])
     parser.add_argument("--sync", action="store_true")
     parser.add_argument("--build-only", action="store_true")
@@ -278,7 +370,12 @@ def main():
         if lib.LIBRARY.exists():
             lib.sync()
     if not args.build_only:
-        server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+        host = home_access.address() if args.tailnet else "127.0.0.1"
+        server = StudioServer((host, args.port), Handler)
+        if args.tailnet:
+            server.home_access = home_access.HomeAccess(
+                host, server.server_port, home_access.access_key(lib.DATA)
+            )
     worker.start()
     if worker.MAYA and (args.actor or args.sync or args.build_only):
         worker.previews()
@@ -287,13 +384,18 @@ def main():
         print(list(worker.HISTORY))
         return
     record = dict(token=TOKEN, pid=os.getpid(), port=server.server_port)
-    lib.atomic(CONTROL, record)
+    if not args.tailnet:
+        lib.atomic(CONTROL, record)
     try:
-        print("Motion Studio http://127.0.0.1:" + str(server.server_port), flush=True)
+        print(f"Motion Studio http://{host}:{server.server_port}/", flush=True)
+        if args.tailnet:
+            print(f"访问密钥保存在 {lib.DATA / 'home.key'}", flush=True)
         server.serve_forever()
+    except KeyboardInterrupt:
+        pass
     finally:
         server.server_close()
-        if CONTROL.exists() and lib.read(CONTROL).get("token") == TOKEN:
+        if not args.tailnet and CONTROL.exists() and lib.read(CONTROL).get("token") == TOKEN:
             CONTROL.unlink(missing_ok=True)
 
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import {
   UsersRound,
+  Send,
   Plus,
   Ellipsis,
   FolderOpen,
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react'
 import { Btn, Select, Thumb, Blank, bytes, fmt, CheckBox } from './Common'
 import {
+  sendToMaya,
   useStudio,
   set,
   change,
@@ -79,7 +81,7 @@ export function Actors({ rigs }) {
             <option key={g}>{g}</option>
           ))}
         </Select>
-        <Btn icon={Plus} title="添加绑定角色" onClick={() => dialog('register')} className="box" />
+        {!s.lib.remote && <Btn icon={Plus} title="添加绑定角色" onClick={() => dialog('register')} className="box" />}
       </div>
       <div className="avatargrid scroll">
         {list
@@ -168,9 +170,9 @@ export function Actors({ rigs }) {
       <div className="grow" />
       {a && (
         <div className="foot-note" onClick={() => dialog('actor', { item: a })}>
-          <span className={'led ' + (a.ready && !a.stale ? '' : 'warn')} />
+          <span className={'led ' + (a.ready && (!a.stale || s.lib.remote) ? '' : 'warn')} />
           <span>
-            {a.stale ? '源场景已变化或离线' : a.ready ? '已缓存 ' + a.clips.length + ' 个动作' : '等待生成缓存'}
+            {a.stale && !s.lib.remote ? '源场景已变化或离线' : a.ready ? '已缓存 ' + a.clips.length + ' 个动作' : '等待生成缓存'}
           </span>
           <Info size={14} />
         </div>
@@ -263,12 +265,12 @@ export function Library({ rigs }) {
           />
           {search ? <Btn size={13} title="清空搜索" icon={X} onClick={() => find('')} /> : <kbd>Ctrl F</kbd>}
         </div>
-        <Btn
+        {!s.lib.remote && <Btn
           title="打开本机动作副本目录"
           className="box"
           icon={FolderOpen}
           onClick={() => action('locate').catch(warn)}
-        />
+        />}
       </div>
       <div className="library-filter pad">
         <Select aria-label="动作分类" value={main} onChange={(e) => filter(e.target.value)}>
@@ -381,7 +383,7 @@ export function Library({ rigs }) {
               <div className="asset-pic">
                 <Thumb actor={actor} motion={x} hover={hover === x.id} width={286} height={194} />
                 {!actor?.clips.includes(x.id) && <small className="uncached">待生成</small>}
-                {grid && <small className="frames">{fmt(x.frames)} f</small>}
+                {grid && <small className="frames">{x.fbx && 'FBX · '}{fmt(x.frames)} f</small>}
                 {batch ? (
                   <span className={'mark ' + (selected.includes(x.id) ? 'checked' : '')}>
                     <Check size={12} />
@@ -430,7 +432,7 @@ export function Library({ rigs }) {
                   <b title={x.name}>{x.name}</b>
                   {!grid && (
                     <small>
-                      {x.category} · {fmt(x.frames)} f · {bytes(x.bytes)}
+                      {x.fbx && 'FBX · '}{x.category} · {fmt(x.frames)} f · {bytes(x.bytes)}
                     </small>
                   )}
                 </div>
@@ -468,6 +470,7 @@ export function Library({ rigs }) {
             <Film size={14} />
             <strong>{m.name}</strong>
             <span className="grow" />
+            {!m.archived && <Btn icon={Send} size={15} title="发送到 Maya" onClick={() => sendToMaya(m).catch(warn)} />}
             <Btn icon={Info} size={15} title="动作详情和标签" onClick={() => dialog('motion', { item: m })} />
             <Btn
               title="添加到剪辑轨道"
@@ -480,11 +483,13 @@ export function Library({ rigs }) {
             </Btn>
           </div>
           <div className="data-row">
+            {m.fbx && <button className="mint standard-link" onClick={() => dialog('standard', { item: m })}>标准骨架</button>}
             <span>{m.fps} fps</span>
             <span>{m.duration.toFixed(2)} 秒</span>
             <span>{bytes(m.bytes)}</span>
           </div>
           <div className="tag-row">
+            {m.fbx && <button className="special" onClick={() => dialog('motion', { item: m })}>{m.fbx.methodLabel}</button>}
             <span>{m.category}</span>
             {m.tags.map((t) => (
               <button key={t} onClick={() => find(t)}>

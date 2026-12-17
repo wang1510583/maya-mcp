@@ -113,12 +113,12 @@ function Header({ s }) {
           {busy.length ? (
             <LoaderCircle size={15} className="spin" />
           ) : (
-            <i className={'led ' + (!lib.engine || failure ? 'warn' : '')} />
+            <i className={'led ' + ((!lib.engine && !lib.remote) || failure ? 'warn' : '')} />
           )}
           <span>
             {busy.length
               ? busy.length + ' 个任务'
-              : !lib.engine
+              : lib.remote ? '远程在线' : !lib.engine
                 ? '缓存模式'
                 : failure
                   ? '任务提示'
@@ -243,7 +243,7 @@ function Workspace() {
       {drag && (
         <div className="drag-over">
           <FileUp size={34} />
-          松开导入 .rigmotion 动作
+            松开导入 .rigmotion 或 .fbx 动作
         </div>
       )}
     </div>
@@ -260,7 +260,7 @@ function App() {
       try {
         await refresh(!state().lib)
       } catch {
-        set({ fault: '本机服务未连接，正在重试…' })
+        set({ fault: '动序服务未连接，正在重试…' })
       } finally {
         clearTimeout(timer)
         if (live) timer = setTimeout(poll, state().lib?.jobs.some(pending) || state().fault ? 1400 : 10000)

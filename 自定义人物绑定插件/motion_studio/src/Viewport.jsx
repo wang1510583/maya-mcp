@@ -289,9 +289,14 @@ export function Viewport({ engine }) {
             title={
               fail ||
               error ||
-              (!a ? '添加你的自定义绑定角色' : working ? '后台正在生成角色…' : '尚未生成角色预览')
+              (!a ? m?.fbx ? '已生成标准骨架动画' : '添加你的自定义绑定角色' : working ? '后台正在生成角色…' : '尚未生成角色预览')
             }
           >
+            {!fail && m?.fbx && (
+              <Btn className="box" icon={Bone} onClick={() => dialog('standard', { item: m })}>
+                查看标准骨架
+              </Btn>
+            )}
             {!fail && !a && (
               <Btn className="primary" icon={Plus} onClick={() => dialog('register')}>
                 添加角色
@@ -332,7 +337,7 @@ export function Viewport({ engine }) {
         <i />
         {v.fixed ? '原地显示' : follow ? '镜头跟随' : '根位移'}
         <i />
-        {s.project.tuning[a?.id]?.mode === 'ik' ? 'IK 链修正' : '原绑定求解'}
+        {s.project.tuning[a?.id]?.mode === 'ik' ? 'IK 链修正' : m?.fbx ? 'FBX 自动适配' : '原绑定求解'}
       </div>
     </main>
   )

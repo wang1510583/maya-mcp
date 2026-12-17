@@ -176,27 +176,90 @@ def _spines(keys):
     return sorted(k for k in keys if SPINE.fullmatch(k))
 
 
+def _split_helpers(state, replace_body, replace_neck):
+    """An unrelated partial clip must not clear a previous spine or neck fit."""
+    if not state or (replace_body and replace_neck):
+        return state, {}
+    if not replace_body and not replace_neck:
+        return {}, state
+    # The original format stores both independent subgraphs in one list.
+    # Follow only connections between owned nodes, never scene connections.
+    nodes = set(state['nodes'])
+    pending = [state['helpers'].get(motion_neck.UPPER)]
+    neck = set()
+    while pending:
+        node = pending.pop()
+        if node in nodes and node not in neck:
+            neck.add(node)
+            pending.extend(c.listConnections(node) or [])
+
+    def group(want_neck):
+        owned = neck if want_neck else nodes-neck
+        if not owned:
+            return {}
+        helpers = {k:v for k,v in state['helpers'].items() if v in owned}
+        group = dict(nodes=sorted(owned), helpers=helpers,
+                     outputs={k:v for k,v in state['outputs'].items() if v.partition('.')[0] in owned},
+                     channels=[k for k in state['channels'] if k.partition('.')[0] in helpers],
+                     reference={k:v for k,v in state['reference'].items() if k.partition('.')[0] in helpers},
+                     expand=[] if want_neck else state.get('expand',[]))
+        if want_neck:
+            group[motion_neck.SPAN] = state[motion_neck.SPAN]
+        return group
+    return group(replace_neck), group(not replace_neck)
+
+
+def _idle(body, key, state):
+    role = key.split('/')[1]
+    control = body.get('zero_controls',{}).get(role)
+    if not control or not c.objExists(control):
+        return False
+    dst = _dst(body, key)
+    if dst not in state.get('outputs',{}) and (c.connectionInfo(dst,sfd=True)
+            or not om.MMatrix(c.getAttr(dst)).isEquivalent(om.MMatrix(),1e-9)):
+        return False
+    for attr in CHANNELS:
+        plug = control+'.'+attr
+        if not c.objExists(plug):
+            continue
+        if c.connectionInfo(plug,sfd=True):
+            return False
+        if attr in TRANSFORM and abs(c.getAttr(plug)-(1. if attr.startswith('scale') else 0.)) > 1.e-8:
+            return False
+    return True
+
+
 def spine_plan(rig, clip, orders, neck=None):
     source = _spines(clip['orders'])
-    target = _spines(orders)
-    state = existing(rig['root'])
-    if not source and 'body/hips' not in clip['orders'] and neck is None and not state:
-        return None
-    if source == target:
-        return dict(extra=[], expand=[], targets=target, source=source, state=state,
-                    neck=neck) if state or neck is not None else None
-    if not target and 'body/chest' not in orders:
-        raise ValueError('目标角色没有身体模块，无法承接脊柱动作。')
-    for roles in (source,target):
-        if roles != ['body/spine%02d'%i for i in range(1,len(roles)+1)]:
-            raise ValueError('脊柱控制器编号不连续，无法自动匹配。')
+    body = rig['parts'].get('body', {})
+    # Discovery intentionally skips unmatched target controls. Their physical
+    # topology still determines which source curves need auxiliary transforms.
+    target = _spines('body/'+name for name in body.get('controls', {}))
+    has_body = bool(source or 'body/chest' in clip['orders'])
+    has_neck = any(k.startswith('head/neck') for k in clip['orders'])
+    state, keep = _split_helpers(existing(rig['root']), has_body, has_neck)
+    if not has_body:
+        target = []
     extra = source[len(target):]
+    expand = target[len(source):] if source else []
+    if source != target:
+        if any(roles != ['body/spine%02d'%i for i in range(1,len(roles)+1)] for roles in (source,target)):
+            # With a gap, only direct semantic matches are safe.
+            extra, expand = [], []
+        if expand and not body.get('zero_controls',{}).get(source[-1].split('/')[1]):
+            expand = []
+        expand = [k for k in expand if _idle(body, k, state)]
+    if not extra and not expand and not state and neck is None:
+        return None
+    compatible = []
     for role in extra:
         attrs = {k.rsplit('.',1)[1]:v['type'] for k,v in clip['tracks'].items() if k.startswith(role+'.')}
         if not all(a in attrs for a in XYZ) or any(CHANNELS.get(a)!=t for a,t in attrs.items()):
-            raise ValueError('无法匹配额外脊柱的自定义通道：'+role)
-    return dict(extra=extra, expand=target[len(source):], targets=target, source=source,
-                state=state, neck=neck)
+            # An incomplete source segment cannot safely drive a helper.
+            break
+        compatible.append(role)
+    return dict(extra=compatible, expand=expand, targets=target, source=source,
+                state=state, keep=keep, neck=neck)
 
 
 def time_label(unit):
@@ -290,9 +353,10 @@ def install(rig, clip, plan, plugs):
         return
     root, body = rig['root'], rig['parts'].get('body')
     _clear(root,plan['state'])
-    if not plan['extra'] and not plan['expand'] and plan.get('neck') is None:
+    if not plan['extra'] and not plan['expand'] and plan.get('neck') is None and not plan.get('keep'):
         return
-    state = dict(nodes=[],helpers={},channels=[],outputs={},reference={},expand=plan['expand'])
+    state = plan.get('keep') or dict(nodes=[],helpers={},channels=[],outputs={},reference={},expand=[])
+    state['expand'].extend(plan['expand'])
     def make(kind, name):
         options = dict(parent=root) if kind in ('transform','orientConstraint') else {}
         namespace = (body or rig['parts']['head'])['namespace']
@@ -333,7 +397,7 @@ def install(rig, clip, plan, plugs):
             c.connectAttr(node+'.matrix',product+'.matrixIn[{}]'.format(2*index+1))
         connect(product+'.matrixSum',plan['targets'][-1] if plan['targets'] else 'body/chest')
         plugs.update(extra_plugs(state))
-    elif plan['source']:
+    elif plan['expand']:
         # Extra target segments gradually return to the chest's neutral delta.
         last = plan['source'][-1].split('/')[1]
         surface = body.get('zero_controls',{}).get(last)

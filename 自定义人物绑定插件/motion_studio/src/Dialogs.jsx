@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import {
   Activity,
+  Send,
   Save,
   FilePlus,
   Trash2,
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react'
 import { Btn, Select, Segments, Field, Thumb, Blank, bytes, date, fmt } from './Common'
 import {
+  sendToMaya,
   actorOf,
   motionOf,
   state,
@@ -41,6 +43,7 @@ import {
   obtain,
   mutate,
   upload,
+  mapFBX,
   addClip,
   pickMotion,
   save,
@@ -65,10 +68,13 @@ import {
   clock,
   chooseActor,
 } from './studio'
-import { action, original, output, download, bundle, rigFor, exportFBX } from './api'
+import { action, original, output, download, bundle, rigFor, exportFBX, sourceName } from './api'
 import { duration, length, track, player, validateProject } from './sequence'
 
 import Report from './Report'
+import MayaExport from './MayaExport'
+import FBXMap from './FBXMap'
+import StandardView from './StandardView'
 const close = () => dialog(null)
 const names = {
   report: '骨架匹配与接地报告',
@@ -78,6 +84,8 @@ const names = {
   motion: '动作详情',
   tasks: '后台任务',
   import: '导入动作',
+  fbxMap: 'FBX 骨骼映射',
+  standard: '标准骨架预览',
   projects: '工程管理',
   categories: '分类管理',
   clip: '片段属性',
@@ -109,6 +117,7 @@ export function ContextMenu({ ctx }) {
   const del = () => dialog('remove', { item: x, kind: type })
   const restore = () => mutate(type, { id: x.id, archived: false }, '已恢复')
   const isM = type === 'motion'
+  const { remote, engine } = state().lib
   const list =
     type === 'clip'
       ? [
@@ -133,6 +142,8 @@ export function ContextMenu({ ctx }) {
                   pickMotion(x.id, true)
                 },
               ],
+              ...(x.fbx ? [[Activity, '查看标准骨架', () => dialog('standard', { item: x })]] : []),
+              [Send, '发送到 Maya', () => sendToMaya(x)],
               [PlusSquare, '加入剪辑', () => addClip(x)],
               [
                 Star,
@@ -140,23 +151,23 @@ export function ContextMenu({ ctx }) {
                 () => mutate('motion', { id: x.id, favorite: !x.favorite }),
               ],
               [Edit3, '重命名与标签', edit],
-              [FolderOpen, '定位动作副本', () => action('locate', { id: x.id })],
+              ...(!remote ? [[FolderOpen, '定位动作副本', () => action('locate', { id: x.id })]] : []),
               [Download, '下载原始动作', () => original([x])],
-              [
+              ...(engine || x.fbx ? [[
                 RefreshCw,
                 '重建当前角色预览',
                 () => mutate('cache', { id: state().project.actor, motion: x.id }, '已提交缓存任务'),
-              ],
+              ]] : []),
               [Trash2, '移到回收站', del, 'danger'],
             ]
           : [
               [Check, '设为目标角色', () => chooseActor(x.id)],
               [Edit3, '角色详情与命名', edit],
-              [
+              ...(!remote ? [[
                 RefreshCw,
                 '重新载入绑定文件',
                 () => mutate('cache', { id: x.id, refresh: true }, '已提交角色更新任务'),
-              ],
+              ]] : []),
               [Trash2, '移到回收站', del, 'danger'],
             ]
   return (
@@ -255,7 +266,7 @@ function Confirm({ s }) {
     ok = '删除分类'
   } else {
     title = '删除工程「' + x.name + '」？'
-    description = '仅将工程文件移入本机 projects/trash 目录。'
+    description = '仅将工程文件移入动作库的 projects/trash 目录。'
     fn = async () => {
       await mutate('deleteProject', { id: x.id, rev: x.rev }, '已删除工程')
       if (x.id === s.file.id) set({ file: { name: s.file.name }, dirty: true })
@@ -279,37 +290,52 @@ function Confirm({ s }) {
 }
 function Import({ s }) {
   const ref = useRef(null)
+  const mapped = useRef(null)
   return (
     <>
       <button className="import-zone" disabled={!!s.busy} onClick={() => ref.current.click()}>
         <Upload size={27} />
-        <strong>选择或拖入动作文件</strong>
-        <small>支持多个 .rigmotion · 单个不超过 64 MB</small>
+        <strong>选择文件，自动识别并导入</strong>
+        <small>可拖入多个 .fbx 或 .rigmotion · 单个不超过 64 MB</small>
       </button>
       <input
         hidden
         ref={ref}
         type="file"
-        accept=".rigmotion"
+        accept=".rigmotion,.fbx"
         multiple
         onChange={(e) => {
           upload([...e.target.files])
           e.target.value = ''
         }}
       />
-      <div className="import-options">
+      {!s.lib.remote && <div className="import-options">
         <Btn className="box" icon={FolderSync} disabled={!!s.busy} onClick={() => obtain('sync')}>
           扫描 Maya 动作库
         </Btn>
         <Btn className="box" icon={FolderOpen} disabled={!!s.busy} onClick={() => obtain('folder')}>
           选择本机目录
         </Btn>
+      </div>}
+      <div className="fbx-import">
+        <div className="row">
+          <b>人形骨骼动画</b><span className="grow" />
+          <Btn className="box" icon={Settings2} disabled={!!s.busy} onClick={() => mapped.current.click()}>
+            FBX 骨骼映射
+          </Btn>
+        </div>
+        <p>通常直接选文件即可。识别不完整时会打开映射面板，绿色部位已配好，只需处理红色提示。需要检查骨骼或调整参考姿势时再用「FBX 骨骼映射」。</p>
+        <input hidden ref={mapped} type="file" accept=".fbx" onChange={(e) => {
+          if (e.target.files.length) mapFBX([...e.target.files])
+          e.target.value = ''
+        }} />
       </div>
-      <p>按文件内容去重，原始曲线、切线和模式通道完整保留。新动作会依次生成各角色的预览缓存。</p>
+      <p>源文件原样保存。自定义绑定的控制器曲线和模式切换请使用 .rigmotion。</p>
     </>
   )
 }
 function Register({ s }) {
+  if (s.lib.remote) return <><p>远程动作库使用服务器上的角色缓存。请在装有 Maya 的电脑上生成新角色缓存并同步到服务器。</p><Actions cancel="关闭" /></>
   return (
     <>
       <div className="callout row">
@@ -361,7 +387,7 @@ function Actors({ s }) {
           </div>
         ))}
       </div>
-      <Actions ok="添加角色" cancel="关闭" onOk={() => dialog('register')} />
+      <Actions ok="添加角色" cancel="关闭" onOk={s.lib.remote ? null : () => dialog('register')} />
     </>
   )
 }
@@ -387,17 +413,34 @@ function Meta({ s, engine }) {
     }
   }, [])
   const model = detail?.model
+  const center = detail?.clips?.[x.id]?.solved?.centerChain
   const facts = isM
     ? [
         ['源文件', x.original],
         ['帧范围', fmt(x.start) + ' – ' + fmt(x.start + x.frames) + ' f · ' + x.fps + ' fps'],
-        ['原始数据', x.curves + ' 条曲线 · ' + x.keys + ' 个键 · ' + bytes(x.bytes)],
-        [
-          '切换帧',
-          x.events.map((e) => fmt(e.time * x.fps + x.start) + ' f ' + e.key + ' → ' + e.value).join('，') ||
-            '无',
-        ],
-        ['参考姿势', x.standard ? '系统标准姿势' : '文件记录的参考姿势'],
+        ['原始数据', (x.fbx?.takeCurves ?? x.curves) + ' 条曲线 · ' + (x.fbx?.takeKeys ?? x.keys) + ' 个键 · ' + bytes(x.bytes)],
+        ...(x.fbx ? [
+          ['动画段', x.fbx.takeName + ' · ' + x.version + (x.fbx.ascii ? ' ASCII' : ' 二进制')],
+          ['骨骼映射', x.fbx.methodLabel + ' · ' + x.controls + ' 根骨骼 · ' + x.fbx.digits + ' 条指链'],
+          ['源参考姿势', x.fbx.poseLabel],
+          ...(x.canonical?.rotationRepairs?.length ? [[
+            '帧间修正',
+            x.canonical.rotationRepairs.map(({name, count, ranges}) =>
+              name + ' · ' + count + ' 段（' +
+              ranges.map(([a, b]) => fmt(a) + '–' + fmt(b)).join('、') +
+              (ranges.length < count ? '…' : '') + ' 帧）'
+            ).join('、'),
+          ]] : []),
+          ...(center?.length ? [['目标质心联动', center.map(i => model.bones[i].name).join(' → ')]] : []),
+          ...(x.fbx.centerParent ? [['质心骨骼', '#' + x.fbx.centerParent + ' → #' + x.fbx.roles.hips + ' · 合并父子运动']] : []),
+          ['标准骨架', x.canonical ? x.canonical.skeleton + ' · ' + x.canonical.bones + ' 根骨骼 · 系统 A Pose' : '等待转换'],
+          ...(x.canonical?.travel && Math.hypot(...x.canonical.travel) > 0.01 ? [
+            ['源根位移', 'X ' + fmt(x.canonical.travel[0]) + ' cm · Z ' + fmt(x.canonical.travel[2]) + ' cm'],
+          ] : []),
+        ] : [
+          ['切换帧', x.events.map((e) => fmt(e.time * x.fps + x.start) + ' f ' + e.key + ' → ' + e.value).join('，') || '无'],
+          ['参考姿势', x.standard ? '系统标准姿势' : '文件记录的参考姿势'],
+        ]),
       ]
     : [
         ['源场景', x.scene],
@@ -415,7 +458,7 @@ function Meta({ s, engine }) {
         ],
         ['缓存', x.clips.length + ' 个动作 · 修订 ' + x.revision],
       ]
-  const messages = isM ? detail?.clips[x.id]?.notes : model?.warnings
+  const messages = isM ? detail?.clips[x.id]?.notes || x.fbx?.warnings : model?.warnings
   async function submit() {
     const params = isM ? { category: group, tags: tags.split(/[\s，,]+/).filter(Boolean) } : { group }
     await mutate(type, { id: x.id, name, ...params }, '已保存修改')
@@ -468,7 +511,17 @@ function Meta({ s, engine }) {
           </div>
         ))}
       </dl>
-      {!isM && x.stale && (
+      {isM && x.fbx && (
+        <div className="row standard-buttons">
+          <Btn className="box" icon={Activity} onClick={() => dialog('standard', { item: x })}>
+            查看标准骨架
+          </Btn>
+          <Btn className="box" icon={Settings2} disabled={!!s.busy} onClick={() => mapFBX([], x)}>
+            检查或调整 FBX 骨骼映射
+          </Btn>
+        </div>
+      )}
+      {!isM && x.stale && !s.lib.remote && (
         <p className="warning">
           源场景已变化或不在原位置，仍可使用已有缓存。重新载入已修改的场景后，旧骨骼偏移和模型分件设置会重置。
         </p>
@@ -561,7 +614,7 @@ function Tasks({ s }) {
     <>
       <div className="row">
         <span className={'led ' + (s.lib.engine ? '' : 'warn')} />
-        <b>{s.lib.engine ? '本机 Maya 后台可用' : '仅缓存浏览'}</b>
+        <b>{s.lib.remote ? '远程动作库 · ' + (s.lib.engine ? 'Maya 后台可用' : '已缓存角色与 FBX 处理可用') : s.lib.engine ? '本机 Maya 后台可用' : '仅缓存浏览'}</b>
         <span className="grow" />
         {outputs.length > 1 && (
           <Btn className="box" icon={Download} onClick={() => bundle(outputs).catch(warn)}>
@@ -583,7 +636,7 @@ function Tasks({ s }) {
                 <CheckCircle2 size={17} className="mint" />
               )}
               <b className="ellipsis grow">{j.name}</b>
-              <span>{j.kind === 'preview' ? '预览' : 'FBX'}</span>
+              <span>{j.kind === 'preview' ? '预览' : j.kind === 'standard' ? '标准化' : 'FBX'}</span>
               <small>
                 {{ done: '完成', running: '生成中', queued: '排队中', failed: '失败' }[j.status]} ·{' '}
                 {Math.min(j.progress, j.total)}/{j.total}
@@ -659,7 +712,7 @@ function Projects({ s }) {
         ))}
         {!s.lib.projects.length && (
           <Blank icon={FolderOpen} title="还没有已保存的工程">
-            <small>按 Ctrl+S 将草稿保存到本机</small>
+            <small>按 Ctrl+S 将草稿保存到动作库</small>
           </Blank>
         )}
       </div>
@@ -787,15 +840,21 @@ function Export({ s, engine }) {
     [to, stop] = useState(Math.round(clipLength(s) * fps))
   const [name, rename] = useState((edit ? s.file.name : m?.name || '动作') + '_' + (a?.name || ''))
   const [busy, status] = useState('')
-  const options = { source: '原始动作', ...(!batch ? { project: '剪辑工程' } : {}), fbx: '骨骼 FBX' }
+  const options = { source: '原始动作', ...(!batch ? { project: '剪辑工程' } : {}), ...(!s.lib.remote || s.lib.engine ? { fbx: '骨骼 FBX' } : {}), ...(!batch ? { maya: '导出到 Maya' } : {}) }
   const limit = Math.round(clipLength(s) * fps)
   const notes = {
     source:
-      '下载原始 .rigmotion，保留控制器关键帧、切线和模式通道。多动作将打包为 ZIP。该选项不包含网页剪辑和重定向调整。',
+      '按原格式下载。FBX 保留整个源文件及全部动画段，.rigmotion 保留控制器关键帧、切线和模式通道。多动作打包为 ZIP，不包含网页调整。',
     project:
       '下载 .motion.json 工程文件，记录轨道、混合、目标角色和重定向设置。重新打开时需要同一库内的角色与原动作。',
     fbx: '仅导出当前目标角色的骨骼动画，按所选帧率采样。包含网页调整，不带蒙皮或控制器。请用「原始动作」保留可编辑曲线。',
   }
+  if (format === 'maya') return (
+    <>
+      <Segments items={options} value={format} onChange={select} />
+      <MayaExport s={s} />
+    </>
+  )
   async function submit() {
     if (format === 'source') {
       await original(selected)
@@ -810,7 +869,7 @@ function Export({ s, engine }) {
       close()
       return
     }
-    if (!a?.ready || !s.lib.engine) throw new Error('FBX 需要本机 Maya 和已就绪的目标角色')
+    if (!a?.ready || !s.lib.engine) throw new Error('生成骨骼 FBX 需要动作库服务端安装 Maya 并备好目标角色')
     if (
       !batch &&
       (!name.trim() ||
@@ -857,6 +916,7 @@ function Export({ s, engine }) {
           name: title,
           actor: a.id,
           rigs,
+          clip: !edit || batch ? rigs.target.clips?.[item?.id] : null,
           play,
           fps,
           from: batch || scope !== 'motion' ? 0 : +from / fps,
@@ -896,7 +956,7 @@ function Export({ s, engine }) {
           <span className="grow" />
           {format === 'fbx' && <span>{a?.name}</span>}
         </div>
-        {format === 'source' && <p>{selected.map((x) => x.name + '.rigmotion').join('　')}</p>}
+      {format === 'source' && <p>{selected.map(sourceName).join('　')}</p>}
         {format === 'project' && (
           <p>
             {p.tracks.length} 条轨道 · {p.tracks.flatMap((t) => t.clips).length} 个片段 ·{' '}
@@ -986,14 +1046,19 @@ function Export({ s, engine }) {
   )
 }
 
-function Help() {
+function Help({ s }) {
   return (
     <>
-      <h3>动序 · Motion Studio 1.0</h3>
+      <h3>动序 · Motion Studio {s.lib?.version}</h3>
       <p>
         添加自定义绑定的 Maya 单角色场景，导入
-        .rigmotion。单击动作切换预览，双击加入剪辑，右键管理资产。橙色菱形代表肢体模式切换。
+        .rigmotion 或人形骨骼动画 .fbx。单击切换预览，双击加入剪辑，右键管理资产。橙色菱形代表肢体模式切换。
       </p>
+      <p>
+        将「安装插件.py」拖入 Maya 2024 一次即可安装集成角色绑定和动序。动序顶部可恢复标准 A Pose。网页点「导出 → 导出到 Maya」，选择原始动作或剪辑混合，核对场景、绑定和起始位置后确认。
+        右键「发送到 Maya」仅在面板选中素材。要传回当前绑定的曲线，请在面板里选「导出到动作库…」。
+      </p>
+      <p>导入 FBX 时会保留原文件并生成标准骨架动画。「FBX 骨骼映射」可重新自动识别。绿色表示已指定，红色表示缺失或错误。点模板部位再点源骨骼即可改配。若已占用，先核对骨名，再选择取消、改绑或互换。双骨骼质心可追加一个上级骨骼。右键动作选「查看标准骨架」，可对照角色、查看系统 A Pose 或导出标准骨架 FBX。关节识别不准时，请在「动作详情」中检查骨骼映射。FBX 无法还原未随文件导出的自定义控制器和切换键。</p>
       <p>
         重定向页左侧选择源和目标。原绑定求解独立读取每个角色的动画。手动重定向参数仅影响当前目标。原地显示与透明度只影响视口。
       </p>
@@ -1029,6 +1094,8 @@ const pages = {
   motion: Meta,
   tasks: Tasks,
   import: Import,
+  fbxMap: FBXMap,
+  standard: StandardView,
   projects: Projects,
   categories: Categories,
   clip: Clip,
@@ -1055,7 +1122,7 @@ export function Dialogs({ s, engine }) {
           <Btn title="关闭" icon={X} onClick={close} />
         </div>
         <div className="modal-body">
-          <Body s={s} engine={engine} />
+          <Body key={s.modal.file?.name} s={s} engine={engine} />
         </div>
       </div>
     </div>

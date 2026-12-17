@@ -9,7 +9,7 @@ import maya.cmds as c
 import maya.api.OpenMaya as om
 
 from maya_agent.rigs import arm_ik, scene_data, switch_panel, zero_channels
-from . import motion_curves as curves, standard_pose, motion_adapt as adapt, motion_wrist, motion_fit, motion_support
+from . import motion_curves as curves, standard_pose, motion_adapt as adapt, motion_wrist, motion_fit, motion_support, motion_match
 
 FORMAT = 'integrated-motion-1'
 TICK_ENCODING = 'keyTickDrawSpecial'
@@ -60,12 +60,16 @@ def _controls(rig):
             yield 'generic/'+str(row['number']), node
 
 
-def _channels(rig):
+def _channels(rig, *, exclude=None, include=None):
+    exclude = exclude or set()
+    owners = {k.partition('.')[0] for k in include} if include is not None else None
     from maya_agent.rigs import live_edit
     if live_edit._gesture or arm_ik._pending or c.play(q=True, state=True):
         raise ValueError('请结束控制器拖动、模式切换或播放后再操作。')
     plugs, orders, seen, relays = {}, {}, set(), {}
     def put(key, path):
+        if key in exclude or (include is not None and key not in include):
+            return
         plug = _actual(path)
         if plug in seen:
             return
@@ -76,7 +80,11 @@ def _channels(rig):
         plugs[key] = plug
 
     def transform(key, node):
+        if key in exclude or (owners is not None and key not in owners):
+            return
         if not c.objExists(node):
+            if include is not None:
+                return
             raise ValueError('缺少控制器：' + node)
         orders[key] = c.getAttr(node+'.rotateOrder')
         driver = c.connectionInfo(node+'.rotateOrder', sfd=True)
@@ -92,6 +100,8 @@ def _channels(rig):
         direct = c.listConnections(node, s=True, d=False, type='animCurve', c=True, p=True) or []
         attrs.update(p.split('.', 1)[1] for p in direct[::2])
         for attr in sorted(attrs):
+            if include is not None and key+'.'+attr not in include:
+                continue
             path = node+'.'+attr
             if c.getAttr(path, lock=True):
                 if c.listConnections(path, s=True, d=False, type='animCurve'):
@@ -104,6 +114,9 @@ def _channels(rig):
 
     # Claim the real mode and IK inputs before their visible proxy aliases.
     for name, entry in sorted(switch_panel.targets(rig).items()):
+        if ('mode/'+name in exclude or (include is not None and 'mode/'+name not in include
+                and not (name.startswith('wrist_') and any(k.startswith('ik/'+name+'/') for k in owners)))):
+            continue
         data = arm_ik._switch_module(entry['owner'])._data(entry['owner'])
         put('mode/'+name, data['global_plug'])
         if name.startswith('wrist_'):
@@ -165,8 +178,9 @@ def _times(tracks):
     return sorted({k[0] for row in tracks.values() for k in row.get('curve', {}).get('keys', [])})
 
 
-def _reference(rig, relays):
-    profile = _profile(rig['root'])
+def _reference(rig, relays, profile=None):
+    if profile is None:
+        profile = _profile(rig['root'])
     result = standard_pose.world_reference(rig, profile)
     for key, node in relays.items():
         data = scene_data.read(node+'.zeroChannelData')
@@ -178,10 +192,20 @@ def _reference(rig, relays):
     return result
 
 
-def capture(root):
+def motion_rig(root, people_only=False):
     rig = scene_data.read(root+'.integratedRigData')
+    return dict(rig, generic_objects=[]) if people_only else rig
+
+
+def capture(root, people_only=False, system_fallback=False):
+    rig = motion_rig(root, people_only)
     plugs, orders, relays = _channels(rig)
-    reference = _reference(rig, relays)
+    inferred = None
+    if system_fallback and not standard_pose.manual(root) and not standard_pose.read(root):
+        # Fit stages and restores the inputs without registering a pose on the artist's rig.
+        with _edit():
+            inferred = standard_pose.fit(rig)
+    reference = _reference(rig, relays, inferred)
     span = adapt.export_spines(rig, plugs, orders, reference)
     proportions = motion_fit.exported(rig, relays, plugs, orders, reference)
     tracks = {}
@@ -208,7 +232,7 @@ def capture(root):
                 time=c.currentUnit(q=True, time=True),
                 linear=c.currentUnit(q=True, linear=True), angle=c.currentUnit(q=True, angle=True),
                 orders=orders, tracks=tracks, reference=reference, referenceUnits=['cm','deg'], contact=contact,
-                standardPose=bool(standard_pose.read(root)) and not standard_pose.manual(root))
+                standardPose=bool(inferred or standard_pose.read(root)) and not standard_pose.manual(root))
     if span is not None:
         clip[adapt.motion_neck.SPAN] = span
     if proportions['limbs'] or proportions['hands']:
@@ -337,32 +361,43 @@ def _number(value):
     return value
 
 
-def _prepare(root, clip):
+def _prepare(root, clip, people_only=False, *, static_reset=False, exclude=None):
     if clip.get('format') != FORMAT:
         raise ValueError('不支持的动作文件版本。')
     clip = adapt.convert(clip)
-    rig = scene_data.read(root+'.integratedRigData')
-    plugs, orders, relays = _channels(rig)
+    rig = motion_rig(root, people_only)
+    original = clip['tracks']
+    order_only = set(clip['orders']) - {k.partition('.')[0] for k in original}
+    if not static_reset:
+        rig, clip = motion_match.select(rig, clip)
+    plugs, orders, relays = _channels(rig, exclude=exclude, include=None if static_reset else clip['tracks'])
     clip, fit = motion_fit.prepare(rig,clip,relays)
     clip, neck = adapt.motion_neck.prepare(clip, orders, {a:adapt.CHANNELS[a] for a in adapt.TRANSFORM})
     spine = adapt.spine_plan(rig,clip,orders,neck)
-    changes = adapt.order_plan(clip,orders,plugs)
     extra = set(spine['extra']) if spine else set()
     if neck is not None:
         extra.add(adapt.motion_neck.UPPER)
     old = {}
-    if not _times(clip['tracks']):
+    if not static_reset and not _times(original):
         raise ValueError('动作文件没有关键帧。')
+    available = dict(_controls(rig))
+    matched = {}
     for key, row in clip['tracks'].items():
         plug = plugs.get(key)
         auxiliary = key.rsplit('.',1)[0] in extra
         if not plug and not auxiliary and '.' in key:
             owner, attr = key.rsplit('.', 1)
-            control = dict(_controls(rig)).get(owner)
+            control = available.get(owner)
             if control and attr in TR and c.objExists(control+'.'+attr):
                 candidate = _actual(control+'.'+attr)
-                if candidate not in plugs.values() and not c.getAttr(candidate, lock=True) and not _source(candidate):
+                if candidate not in plugs.values():
+                    if c.getAttr(candidate, lock=True):
+                        raise ValueError('动画通道已锁定：' + candidate)
+                    _source(candidate)
                     plug = plugs[key] = candidate
+        if not static_reset and not auxiliary and not plug:
+            continue
+        matched[key] = row
         if not auxiliary and (not plug or c.getAttr(plug, type=True) != row['type']):
             raise ValueError('目标角色缺少对应通道或属性类型不符：' + key)
         if 'curve' in row:
@@ -373,12 +408,16 @@ def _prepare(root, clip):
                 raise ValueError('动画曲线类型不符：' + key)
         else:
             _number(row['value'])
+    if not static_reset:
+        preserved = set(available) - set(clip['orders']) - set((spine or {}).get('expand', []))
+        preserved -= order_only
+        clip['tracks'] = matched
+        motion_match.finish(rig, clip, fit, original, relays, extra, _times)
+        fit['preserved'] = preserved
+    changes = adapt.order_plan(clip, orders, plugs)
     replaced = {k:plugs[k] for k in clip['tracks'] if k in plugs}
     if spine:
         replaced.update(adapt.extra_plugs(spine['state']))
-        for k,p in plugs.items():
-            if k.rsplit('.',1)[0] in spine['expand'] and k.rsplit('.',1)[1] in adapt.CHANNELS:
-                replaced[k] = p
     for key, plug in replaced.items():
         curve = _source(plug)
         if curve:
@@ -401,10 +440,15 @@ def _plan(root, clip):
     return _prepare(root, clip)[:4]
 
 
-def preview(root, clip):
-    _, _, _, old, _, changes, spine, _, fit = _prepare(root, clip)
+def preview(root, clip, people_only=False):
+    _, _, _, old, prepared, changes, spine, _, fit = _prepare(root, clip, people_only)
     notes = adapt.notes(clip, changes, spine) + motion_fit.notes(fit)
-    pins = clip.get(motion_fit.FIELD,{}).get('handPins',{})
+    if fit['skipped']:
+        notes.insert(0, '跳过 {} 个未匹配的源通道，实际导入 {}。'.format(fit['skipped'], describe(prepared)))
+    notes.extend(fit['messages'])
+    if fit.get('preserved'):
+        notes.append('保留 {} 个目标控制器的原动画和静态值。'.format(len(fit['preserved'])))
+    pins = prepared.get(motion_fit.FIELD,{}).get('handPins',{})
     if pins:
         notes.append('检测到世界 IK 手腕定点，保持手腕位置并允许肘部跟随身体。')
     return len(old), notes
@@ -421,7 +465,9 @@ def _align(rig, relays, reference, automatic=False, bases=None, fit=None):
     profile = standard_pose.read(rig['root']) if automatic else _profile(rig['root'], False)
     if automatic:
         profile = adapt.match_shoulders(profile, relays, bases)
-    standard_pose.align_world(rig, profile, reference)
+    matched = (fit or {}).get('matched')
+    scope = motion_match.world_rig(rig, matched) if matched is not None else rig
+    standard_pose.align_world(scope, profile, reference)
     changed = 0
     scales = (fit or {}).get('scales',{})
     poles = (fit or {}).get('poles',{})
@@ -435,6 +481,8 @@ def _align(rig, relays, reference, automatic=False, bases=None, fit=None):
         edits = {}
         for attr, value in data['offsets'].items():
             name = key+'.'+attr
+            if matched is not None and name not in matched:
+                continue
             rotation = attr.startswith('rotate')
             gain = 1. if rotation else scales.get(key,1.)
             prior_gain = gains.get(attr,1.)
@@ -548,8 +596,8 @@ def _plant(leg, floor, times, contacts, prevent_sink=False):
     return len(contacts)
 
 
-def apply(root, clip, ground=True):
-    rig, plugs, relays, old, clip, changes, spine, replaced, fit = _prepare(root, clip)
+def apply(root, clip, ground=True, people_only=False):
+    rig, plugs, relays, old, clip, changes, spine, replaced, fit = _prepare(root, clip, people_only)
     times = _times(clip['tracks'])
     floors = _ground(rig)
     contacts = {k:set(times).intersection(v) for k,v in clip['contact'].items() if k in floors}
@@ -559,15 +607,10 @@ def apply(root, clip, ground=True):
             c.disconnectAttr(node+'.output',replaced[key])
         adapt.set_orders(root, changes)
         adapt.install(rig, clip, spine, plugs)
-        if spine:
-            for key,plug in replaced.items():
-                if key.rsplit('.',1)[0] in spine['expand']:
-                    attr = key.rsplit('.',1)[1]
-                    if attr in TR or attr.startswith('scale'):
-                        c.setAttr(plug, 1. if attr.startswith('scale') else 0.)
         for part in contacts:
             _clear_ground(rig['parts'][part])
-        motion_wrist.clear(rig)
+        scope = motion_match.world_rig(rig, clip['tracks'])
+        motion_wrist.clear(scope)
         aligned = _align(rig, relays, clip['reference'], clip.get('standardPose', False),
                          clip.get('shoulderBasisDeg'), fit)
         for key, row in clip['tracks'].items():
@@ -583,8 +626,8 @@ def apply(root, clip, ground=True):
         pins = motion_support.verified(rig,clip['tracks'],times,profile)
         anchors = profile.get('worldIK')
         wrists = motion_wrist.match(rig, clip['tracks'], plugs, times, anchors, pins)
-        if ground and motion_support.settle(rig,pins,times,floors,anchors):
-            motion_wrist.clear(rig,body=False)
+        if ground and 'body' in scope['parts'] and motion_support.settle(rig,pins,times,floors,anchors):
+            motion_wrist.clear(scope,body=False)
             wrists = motion_wrist.match(rig, clip['tracks'], plugs, times, anchors, pins)
         fitted_legs = bool(fit.get('bias') or any(k.startswith('leg_') for k in fit['scales']))
         planted = sum(_plant(rig['parts'][k], floors[k], times, v, fitted_legs)
@@ -600,4 +643,5 @@ def apply(root, clip, ground=True):
         if wrist_key_colors._roots:
             wrist_key_colors._request()
     return dict(curves=len(created), replaced=len(old), aligned=aligned, planted=planted, wrists=wrists,
-                ratios=fit['ratios'], fingers=fit['fingers'], handPins=pins)
+                ratios=fit['ratios'], fingers=fit['fingers'], handPins=pins,
+                skipped=fit['skipped'], description=describe(clip))

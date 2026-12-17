@@ -30,6 +30,20 @@ def _frame(node):
     return m.asMatrix()*om.MMatrix(c.xform(node, q=True, ws=True, m=True))
 
 
+def _parent_frame(node):
+    """Effective parent at the current solve step, including the OPM once.
+
+    During an offline pose solve Maya time stays fixed. The child's cached
+    parentInverseMatrix can still describe the first pose after a parent edit.
+    """
+    import maya.cmds as c
+    import maya.api.OpenMaya as om
+    dag_parent = (c.listRelatives(node, parent=True, fullPath=True) or [None])[0]
+    parent = (om.MMatrix(c.xform(dag_parent, q=True, ws=True, m=True))
+              if dag_parent and c.getAttr(node+'.inheritsTransform') else om.MMatrix())
+    return om.MMatrix(c.getAttr(node+'.offsetParentMatrix')) * parent
+
+
 def _world(node, desired, destinations, solve_translation=True):
     """Solve rotation and pivot translation in the original input parent space."""
     import math
@@ -50,12 +64,7 @@ def _world(node, desired, destinations, solve_translation=True):
             plug=destinations.get(node+'.translate'+axis,node+'.translate'+axis)
             if not c.getAttr(plug,lock=True) and abs(value)>1e-9:_set(plug,c.getAttr(plug)+value/zero_channels.gain(plug))
         return
-    # Maya parentMatrix already includes OPM. Use the actual DAG parent before
-    # applying OPM once, including master motion and native constraint spaces.
-    dag_parent=(c.listRelatives(node,parent=True,fullPath=True) or [None])[0]
-    parent=(om.MMatrix(c.xform(dag_parent,q=True,ws=True,m=True))
-            if dag_parent and c.getAttr(node+'.inheritsTransform') else om.MMatrix())
-    parent = om.MMatrix(c.getAttr(node+'.offsetParentMatrix'))*parent
+    parent = _parent_frame(node)
     local = desired*parent.inverse()
     rotation = om.MTransformationMatrix(local).rotation(asQuaternion=True).asMatrix()
     def orientation(attr):

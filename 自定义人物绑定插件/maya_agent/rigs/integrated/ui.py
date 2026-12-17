@@ -204,25 +204,20 @@ class IntegratedWindow(QtWidgets.QDialog):
             self.message(register_selected())
         pair_button.clicked.connect(lambda:self.safe(add_mirror));mirror_row.addWidget(pair_button)
         layout.addLayout(mirror_row)
-        motion_button=QtWidgets.QPushButton('动作库…',self)
-        motion_button.setToolTip('跨角色导入、导出原始控制器曲线和模式切换帧，记录动作参考姿态。')
-        def open_motion():
-            from .motion_ui import show
-            return show(self)
-        motion_button.clicked.connect(lambda:self.safe(open_motion))
         motion_row=QtWidgets.QHBoxLayout()
-        motion_row.addWidget(motion_button)
+        studio=QtWidgets.QPushButton('动序…',self)
+        studio.setToolTip('恢复标准 A Pose，连接本机或远程动作库，导入和导出动画。')
+        def open_studio():
+            from .studio_ui import show
+            return show()
+        studio.clicked.connect(lambda:self.safe(open_studio))
+        motion_row.addWidget(studio)
         bip_button=QtWidgets.QPushButton('导入 Max BIP 动画…',self)
         def open_bip():
             from maya_agent.rigs.bip_retarget_ui import show_ui
             return show_ui()
         bip_button.clicked.connect(lambda:self.safe(open_bip));motion_row.addWidget(bip_button)
         layout.addLayout(motion_row)
-        mobile_button=QtWidgets.QPushButton('手机工程 / 动画互通…',self)
-        def open_mobile():
-            from maya_agent.rigs.mobile_io import show_ui
-            return show_ui()
-        mobile_button.clicked.connect(lambda:self.safe(open_mobile));layout.addWidget(mobile_button)
         hint=QtWidgets.QLabel('总控制圆环统一移动 / 旋转，“整体缩放”改变角色大小。\n已有角色可通过上方总圆环按钮升级；原动画保留。')
         hint.setWordWrap(True)
         hint.setStyleSheet('color:#d0d0d0;font-size:12px;');layout.addWidget(hint)
@@ -491,7 +486,22 @@ def show():
     from maya_agent.rigs.arm_ik import install as install_arm_ik
     install_arm_ik()
     global _instance
-    if _instance is not None:
-        try:_instance.close();_instance.deleteLater()
-        except RuntimeError:pass
-    _instance=IntegratedWindow();_instance.show();return _instance
+    import shiboken2
+    previous = _instance
+    if previous is not None and shiboken2.isValid(previous):
+        if isinstance(previous, IntegratedWindow):
+            previous.showNormal()
+            previous.raise_()
+            return previous
+        # Upgrading an open window must retain its current rig and input fields.
+        _instance = IntegratedWindow()
+        _instance.restoreGeometry(previous.saveGeometry())
+        _instance.namespace.setText(previous.namespace.text())
+        _instance.last_result = previous.last_result
+        _instance.status.setText(previous.status.text())
+        previous.close()
+        previous.deleteLater()
+    else:
+        _instance = IntegratedWindow()
+    _instance.show()
+    return _instance

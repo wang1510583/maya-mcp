@@ -213,7 +213,12 @@ def install(rig, plan, unit, source_contacts=None):
         new = dict(new,signature=_signature(plan['original']),contacts=source_contacts)
     if not old and not new:
         return
-    motion_hands.install(rig,old.get('hands',{}),new.get('hands',{}),unit)
+    keep = plan.get('keep_controls', set())
+    hands = {k:v for k,v in new.get('hands',{}).items() if k not in keep}
+    hands.update({k:v for k,v in old.get('hands',{}).items() if k in keep})
+    if hands or 'hands' in new:
+        new = dict(new, hands=hands)
+    motion_hands.install(rig,old.get('hands',{}),hands,unit,keep)
     path = rig['root']+'.'+TAG
     if not c.objExists(path):
         c.addAttr(rig['root'],ln=TAG,dt='string',hidden=True)
