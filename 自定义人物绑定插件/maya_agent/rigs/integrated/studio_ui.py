@@ -405,12 +405,14 @@ class Panel(W.QDialog):
         reply.finished.connect(complete)
 
     def import_export(self, job):
-        self.status.setText("正在接收网页动作「" + job["name"] + "」…")
+        subject = "角色 FBX" if job["kind"] == "character" else "动作"
+        self.status.setText("正在接收网页" + subject + "「" + job["name"] + "」…")
         root, message = self.receiver.run(
             job, self.generate, self.people.isChecked(), self.ground.isChecked()
         )
         self.sync_rigs()
-        self.rigs.setCurrentText(root)
+        if root:
+            self.rigs.setCurrentText(root)
         self.status.setText(message)
 
     def receive(self, event):
@@ -471,7 +473,7 @@ class Panel(W.QDialog):
         self.verified = True
         self.details()
         if not self.rigs.count():
-            self.status.setText("当前场景没有检测到集成绑定。创建或打开绑定后，面板会自动刷新。")
+            self.status.setText("可从网页直接导入角色 FBX。导入动作需要先创建或打开集成绑定。")
 
     def sync_rigs(self):
         roots = ml.roots()
@@ -483,7 +485,7 @@ class Panel(W.QDialog):
         if old in roots:
             self.rigs.setCurrentText(old)
         elif not roots:
-            self.status.setText("当前场景没有检测到集成绑定。创建或打开绑定后，面板会自动刷新。")
+            self.status.setText("可从网页直接导入角色 FBX。导入动作需要先创建或打开集成绑定。")
         elif len(roots) > 1:
             self.rigs.setCurrentIndex(-1)
             self.status.setText("检测到多个绑定，请选择目标角色。")

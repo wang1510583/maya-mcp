@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react'
+import { Quaternion, Euler, MathUtils } from 'three'
+import { post, clearActor } from './api'
 import {
   ClipboardList,
   Blend,
@@ -31,7 +33,7 @@ import {
   tick,
   dialog,
   tuning,
-  notice,
+  notice, refresh, warn, state,
 } from './studio'
 import { shortName, labels, mapping, newTuning, clamp, alignLimbs } from './pose'
 
@@ -215,12 +217,30 @@ export function Tuner({ rigs }) {
   const i = dst?.bones[s.bone] ? s.bone : 0
   const j = mapping(src, dst)[i]
   const rot = cfg.pose[i] || [0, 0, 0]
+  const pendingPose = s.lib.jobs.some(j => j.actor === p.actor && ['queued','running'].includes(j.status))
   const [tab, select] = useState('global')
   const [scope, applyTo] = useState('one')
   function setRot(axis, val) {
     const xyz = rot.slice()
     xyz[axis] = clamp(val, -360, 360)
     tuning({ pose: { ...cfg.pose, [i]: xyz } }, 'rot' + i + axis)
+  }
+  async function saveInitial(reset) {
+    const actor=actorOf(s)
+    const offsets = {}
+    if (!reset) for (const [k,r] of Object.entries(cfg.pose)) {
+      offsets[k]=new Quaternion().setFromEuler(new Euler(...r.map(MathUtils.degToRad))).toArray()
+    }
+    if(!window.confirm((reset?'恢复「'+actor.name+'」导入时的初始姿态？':'将当前骨骼旋转调整保存为「'+actor.name+'」的初始姿态？')+'\n将更新此角色的动作预览，原始 FBX 不变。')) return
+    set({busy:'正在保存角色初始姿态…'})
+    try {
+      await post('actor-pose',{id:actor.id,revision:actor.revision,offsets,reset})
+      clearActor(actor.id)
+      await refresh()
+      tuning({pose:{}})
+      set({rest:true,stamp:state().stamp+1})
+      notice('初始姿态已更新，正在重新生成预览。')
+    } catch(e){ warn(e) } finally {set({busy:''})}
   }
   const adjust = (key, value) => tuning({ [key]: value }, key)
   function resetBone() {
@@ -409,6 +429,11 @@ export function Tuner({ rigs }) {
                     对齐四肢
                   </Btn>
                 </div>
+                {actorOf(s)?.sourceFormat && <div className="actor-actions">
+                  <Btn className="box" disabled={pendingPose || !s.rest || !Object.keys(cfg.pose).length} title="在 A Pose 下调整目标骨骼旋转，再保存到角色" onClick={()=>saveInitial(false)}>保存为初始姿态</Btn>
+                  {actorOf(s)?.customPose && <Btn className="box" disabled={pendingPose} onClick={()=>saveInitial(true)}>还原初始姿态</Btn>}
+                </div>}
+                {actorOf(s)?.sourceFormat && <p className="explain">{pendingPose ? '正在生成角色预览，请完成后再保存。' : '在 A Pose 下调整骨骼旋转后，可保存为该角色共用的初始姿态。'}</p>}
               </section>
               <section>
                 <div className="row">

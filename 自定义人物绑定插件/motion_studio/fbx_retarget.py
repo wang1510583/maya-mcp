@@ -41,24 +41,16 @@ def smooth(minimum, maximum, x):
 
 
 def stabilize_lift(times, lift, ceiling, flight, leg, loop_end=None):
-    """Suppress short positive impulses in the added vertical IK offset.
-
-    A long shoe rotating off the ground can momentarily demand several
-    extra centimetres of hip lift, even with neither foot supporting the
-    body. The foot still needs clearance. The authored hip arc is separate.
-    """
-    # Ignore small adjustments and supported poses. Both thresholds scale
-    # with the target leg, independent of actor names and playback rate.
-    airborne = flight & (lift > 0.02 * leg)
+    """Smooth isolated upward and downward IK corrections, not the hip animation."""
     influence = np.zeros_like(lift)
-    if not np.any(airborne):
+    if not np.any(flight) or not np.any(np.abs(lift) > 0.02 * leg):
         return lift, influence
     result = lift.copy()
-    # One-sided samples a microsecond apart mark stepped source curves.
+    # Split at stepped keys or gaps before finding nearby support transitions.
     dt = np.diff(times)
     breaks = np.flatnonzero((dt < 2e-6) | (dt > 0.08)) + 1
     for idx in np.split(np.arange(len(times)), breaks):
-        if len(idx) < 4 or not np.any(airborne[idx]):
+        if len(idx) < 4 or not np.any(flight[idx]):
             continue
         t, y, high = times[idx], lift[idx], ceiling[idx]
         cycle = loop_end if not len(breaks) else None
@@ -67,45 +59,59 @@ def stabilize_lift(times, lift, ceiling, flight, leg, loop_end=None):
             if last < 3 or abs(t[last] - cycle) > 1e-6:
                 cycle = None
         if cycle is not None:
-            # Exclude the duplicate from filter support, not from export.
+            # Exclude a duplicate end pose and any held tail from filter support.
             axis = t[:last]
             query = np.minimum(t, cycle)
         else:
             axis = query = t
-
-        # Uniform time offsets avoid giving extra weight to fractional
-        # keys. The symmetric 40 ms kernel never delays a foot strike.
-        offsets = np.arange(-15, 16) / 120.0
-        weights = np.exp(-0.5 * (offsets / 0.04) ** 2)
-
-        def neighbors(values):
-            samples = values[: len(axis)]
-            for offset, weight in zip(offsets, weights):
-                yield weight * np.interp(query + offset, axis, samples, period=cycle)
-
-        filtered = sum(neighbors(y)) / weights.sum()
-        spikes = axis[(airborne[idx] & (y - filtered > 0.004 * leg))[: len(axis)]]
-        if not len(spikes):
+        free = flight[idx][:len(axis)]
+        if not np.any(free):
             continue
-        # Anticipate the knee reach ceiling, instead of clipping a single
-        # sample into another corner in the trajectory.
-        excess = np.maximum(filtered - high, 0.0)
-        downward = np.zeros_like(y)
-        for shift in neighbors(excess):
-            np.maximum(downward, shift, out=downward)
-        filtered = np.maximum(-0.12 * leg, np.minimum(filtered - downward, high))
-        # Leave distant walks and holds untouched. Use actual timestamps
-        # so the blend does not oscillate between 60 Hz and subframe keys.
-        if cycle is not None:
-            spikes = np.r_[spikes[-1] - cycle, spikes, spikes[0] + cycle]
-        near = np.searchsorted(spikes, query)
-        distance = np.minimum(
-            abs(query - spikes[np.maximum(near - 1, 0)]),
-            abs(query - spikes[np.minimum(near, len(spikes) - 1)]),
-        )
-        mask = 1 - smooth(0.20, 0.34, distance)
-        influence[idx] = mask
-        result[idx] = y + mask * (filtered - y)
+        # On short legs or tall heels the reach constraint can pull the
+        # pelvis down just BEFORE toe-off. Include the last 25 ms leading
+        # into flight, without treating a sustained planted pose as a dip.
+        air = axis[free]
+        next_air = np.r_[air, air[0] + cycle if cycle is not None else np.inf]
+        releasing = next_air[np.searchsorted(air, axis)] - axis <= 0.025
+        for direction, enabled, width, radius in (
+            (1, free, 0.040, 15),
+            (-1, releasing, 0.060, 22),
+        ):
+            candidates = enabled & (direction * y[:len(axis)] > 0.02 * leg)
+            if not np.any(candidates):
+                continue
+            # Downward impulses need a wider approach to the knee reach
+            # limit. Evaluate both kernels in seconds, independent of FPS.
+            offsets = np.arange(-radius, radius + 1) / 120.0
+            weights = np.exp(-0.5 * (offsets / width) ** 2)
+
+            def neighbors(values):
+                samples = values[:len(axis)]
+                for offset, weight in zip(offsets, weights):
+                    yield weight * np.interp(query + offset, axis, samples, period=cycle)
+
+            filtered = sum(neighbors(y)) / weights.sum()
+            residual = direction * (y - filtered)
+            spikes = axis[candidates & (residual[:len(axis)] > 0.004 * leg)]
+            if not len(spikes):
+                continue
+            # Spread a restrictive ceiling over its neighborhood so the
+            # knee never has to pop straight for a single sample.
+            excess = np.maximum(filtered - high, 0.0)
+            downward = np.zeros_like(y)
+            for shift in neighbors(excess):
+                np.maximum(downward, shift, out=downward)
+            filtered = np.maximum(-0.12 * leg, np.minimum(filtered - downward, high))
+            if cycle is not None:
+                spikes = np.r_[spikes[-1] - cycle, spikes, spikes[0] + cycle]
+            near = np.searchsorted(spikes, query)
+            distance = np.minimum(
+                abs(query - spikes[np.maximum(near - 1, 0)]),
+                abs(query - spikes[np.minimum(near, len(spikes) - 1)]),
+            )
+            mask = 1 - smooth(0.20, 0.34, distance)
+            influence[idx] = np.maximum(influence[idx], mask)
+            result[idx] += mask * (filtered - result[idx])
     return result, influence
 
 

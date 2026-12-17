@@ -246,8 +246,11 @@ function handSupports({ model, clips }, project, mode, selected, source = false)
   }
 }
 
-export function player({ target, source }, project, mode, selected, rest = false) {
+export function player({ target, source }, project, mode, selected, rest = false, original = false) {
   if (!target) return null
+  // A bind-pose inspection must not apply A-pose alignment, retarget tuning,
+  // timeline blending or contact corrections. Do not expose the stored buffer.
+  if (original) return () => ({ pose: target.model.base.slice(), source: null })
   const a = compile(target, project, mode, selected)
   // A still A pose is not a substitute for a missing source clip. Keep the
   // target's native solution until a complete source preview is available.

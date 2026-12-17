@@ -1,4 +1,4 @@
-"""Rebuild fbx_reader with pinned, hash-checked ufbx, never during a file upload.
+"""Rebuild both FBX readers with pinned, hash-checked ufbx, never during a file upload.
 
 Windows: run with Python inside an x64 Native Tools Command Prompt (VS 2022).
 For disconnected builds pass a folder containing ufbx.c, ufbx.h and LICENSE.
@@ -38,37 +38,30 @@ def build(directory, offline=None):
         ROOT / "ufbx-LICENSE.txt"
     ).read_bytes().splitlines():
         raise SystemExit("Please check ufbx-LICENSE.txt")
-    shutil.copyfile(ROOT / "fbx_reader.cpp", directory / "fbx_reader.cpp")
+    readers = ("fbx_reader", "fbx_skin_reader")
     defines = ["UFBX_NO_STDIO", "UFBX_NO_TESSELLATION", "UFBX_NO_SUBDIVISION"]
     if os.name == "nt":
-        target = "fbx_reader.exe"
         flags = ["cl", "/nologo", "/O2", "/MT", *("/D" + k for k in defines)]
-        commands = [
-            [*flags, "/c", "ufbx.c"],
-            [
-                *flags,
-                "/EHsc",
-                "/DNOMINMAX",
-                "/std:c++17",
-                "fbx_reader.cpp",
-                "ufbx.obj",
-                "/link",
-                "/DYNAMICBASE",
-                "/NXCOMPAT",
-                "/OUT:" + target,
-            ],
-        ]
+        compile_ufbx = [*flags, "/c", "ufbx.c"]
     else:
-        target = "fbx_reader"
         flags = ["-O2", *("-D" + k for k in defines)]
-        commands = [
-            ["cc", *flags, "-c", "ufbx.c"],
-            ["c++", *flags, "-std=c++17", "fbx_reader.cpp", "ufbx.o", "-o", target],
-        ]
-    for cmd in commands:
-        subprocess.run(cmd, check=True, cwd=directory)
-    shutil.copy2(directory / target, ROOT / target)
-    print("Built", ROOT / target)
+        compile_ufbx = ["cc", *flags, "-c", "ufbx.c"]
+    subprocess.run(compile_ufbx, check=True, cwd=directory)
+    for stem in readers:
+        source = stem + ".cpp"
+        shutil.copyfile(ROOT / source, directory / source)
+        if os.name == "nt":
+            target = stem + ".exe"
+            command = [
+                *flags, "/EHsc", "/DNOMINMAX", "/std:c++17", source, "ufbx.obj",
+                "/link", "/DYNAMICBASE", "/NXCOMPAT", "/OUT:" + target,
+            ]
+        else:
+            target = stem
+            command = ["c++", *flags, "-std=c++17", source, "ufbx.o", "-o", target]
+        subprocess.run(command, check=True, cwd=directory)
+        shutil.copy2(directory / target, ROOT / target)
+        print("Built", ROOT / target)
 
 
 if __name__ == "__main__":

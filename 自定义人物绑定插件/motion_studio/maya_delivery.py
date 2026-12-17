@@ -1,5 +1,6 @@
 """In-memory, one-shot deliveries to a particular live Maya panel and rig."""
 
+import base64
 import secrets
 import threading
 import time
@@ -48,12 +49,17 @@ def panel_info(obj):
         key = token(rig["id"])
         lib.require(key not in names, "Maya 角色编号重复")
         names[key] = lib.text(rig["name"], 1024)
+    scene_token = obj.get("sceneToken", "")
+    if scene_token != "":
+        token(scene_token)
+        lib.require(scene_token not in names, "Maya 场景编号与绑定编号重复")
     selected = obj["selected"]
     lib.require(selected == "" or selected in names, "当前 Maya 角色不在列表中")
     lib.require(isinstance(scene, str), "Maya 场景名称无效")
     scene = scene.replace("\\", "/").rsplit("/", 1)[-1]
     return dict(
         pid=pid,
+        sceneToken=scene_token,
         version=lib.text(obj["version"], 64),
         scene=lib.text(scene, 512) if scene else "",
         rigs=[dict(id=k, name=v) for k, v in names.items()],
@@ -140,9 +146,8 @@ class Deliveries:
         with self.lock:
             self._expire()
             panel = self.panels.get(client)
-            if panel and (panel["info"]["pid"], panel["info"]["scene"]) != (
-                info["pid"], info["scene"]
-            ):
+            # Opening another scene can leave both the PID and basename unchanged.
+            if panel and any(panel["info"][k] != info[k] for k in ("pid", "scene", "sceneToken")):
                 self._remove(client, "Maya 已切换场景，请重新选择目标角色。")
                 panel = None
             if panel is None:
@@ -153,7 +158,7 @@ class Deliveries:
             job = self.jobs.get(panel["active"])
             meta = None
             if job and job["status"] == "queued":
-                if not self._has_rig(panel, job["meta"]["rig"]):
+                if not self._has_target(panel, job["meta"]):
                     self._finish(job, "failed", "目标绑定已变化，请重新选择。")
                 elif not info["busy"]:
                     meta = job["meta"]
@@ -180,14 +185,19 @@ class Deliveries:
             )
 
     @staticmethod
-    def _has_rig(panel, rig):
-        return any(row["id"] == rig for row in panel["info"]["rigs"])
+    def _has_target(panel, meta):
+        info = panel["info"]
+        if meta["kind"] == "character":
+            return bool(info["sceneToken"]) and info["sceneToken"] == meta["rig"]
+        return any(row["id"] == meta["rig"] for row in info["rigs"])
 
-    def _available(self, session, rig):
+    def _available(self, session, meta):
         self._expire()
         for client, panel in self.panels.items():
             if panel["session"] == session:
-                lib.require(self._has_rig(panel, rig), "目标绑定已变化，请重新选择。")
+                if meta["kind"] == "character":
+                    lib.require(panel["info"]["sceneToken"], "请更新动序插件以接收角色。")
+                lib.require(self._has_target(panel, meta), "目标场景或绑定已变化，请重新选择。")
                 lib.require(not panel["active"] and not panel["info"]["busy"], "Maya 正忙，请稍后再试。")
                 return client, panel
         raise ValueError("Maya 已离线或切换场景，请重新选择目标角色。")
@@ -195,19 +205,33 @@ class Deliveries:
     def deliver(self, obj):
         session, rig = token(obj["session"]), token(obj["rig"])
         kind, start = obj["kind"], obj["start"]
-        lib.require(kind in ("original", "mix") and start in ("source", "current"), "不支持的导入方式")
+        lib.require(
+            (kind in ("original", "mix") and start in ("source", "current"))
+            or (kind == "character" and start == "source"),
+            "不支持的导入方式",
+        )
         meta = dict(id=secrets.token_hex(16), rig=rig, kind=kind, start=start)
         mix = None
         # Do not monopolize the heartbeat lock while decoding a large preview.
         with self.prepare_lock:
             with self.lock:
-                self._available(session, rig)
+                self._available(session, meta)
                 if kind == "mix":
                     lib.require(
                         sum("mix" in j for q in self._queues() for j in q.jobs.values()) < MAX_MIXES,
                         "等待导入的混合动作过多，请稍后再试。",
                     )
-            if kind == "original":
+            if kind == "character":
+                import actor_import
+
+                actor = lib.identifier(obj.get("actor"))
+                lib.require(len(actor) == 20, "无效的角色编号")
+                pose = obj.get("pose", "original")
+                lib.require(pose in ("original", "initial"), "请选择原始姿态或初始姿态")
+                info = (actor_import.actor_files.initial_info(actor) if pose == "initial"
+                        else actor_import.character_info(actor))
+                meta.update(actor=actor, **info)
+            elif kind == "original":
                 motion = lib.identifier(obj["motion"])
                 lib.require(len(motion) == 24, "无效的动作编号")
                 meta.update(motion=motion, name=bridge.motion(motion)["name"])
@@ -215,7 +239,7 @@ class Deliveries:
                 mix = mixer().prepare(obj["mix"])
                 meta.update(name=mix["name"], layout=mix["layout"], times=mix["times"])
             with self.lock:
-                client, panel = self._available(session, rig)
+                client, panel = self._available(session, meta)
                 if len(self.jobs) >= MAX_HISTORY:
                     oldest = min(
                         (j for j in self.jobs.values() if "meta" not in j),
@@ -252,7 +276,8 @@ class Deliveries:
             job = self._owned(obj, "queued")
             panel = self.panels[job["client"]]
             rig = token(obj["rig"])
-            lib.require(job["meta"]["rig"] == rig and self._has_rig(panel, rig), "目标角色已改变")
+            lib.require(job["meta"]["rig"] == rig and self._has_target(panel, job["meta"]),
+                        "目标场景或绑定已改变")
             lib.require(not panel["info"]["busy"], "Maya 正忙，请稍后再试。")
             job.update(status="running", message="Maya 正在导入", expires=time.monotonic() + RUN_TTL)
         return dict(ok=True)
@@ -267,6 +292,27 @@ class Deliveries:
             self.panels[job["client"]]["until"] = time.monotonic() + ONLINE
             self._finish(job, status, message[:1024])
         return dict(ok=True)
+
+    def character(self, obj):
+        # Never accept a path, actor ID or hash from the download request.
+        # Keep slow reads and base64 encoding outside the heartbeat lock.
+        with self.solve_lock:
+            with self.lock:
+                meta = self._owned(obj, "running")["meta"]
+                lib.require(meta["kind"] == "character", "当前任务没有角色文件")
+            import actor_import
+
+            source = meta.get("sourceHash", meta["sha256"])
+            if meta.get("pose") == "initial":
+                raw = actor_import.actor_files.initial_data(meta["actor"], source, meta["sha256"])
+            else:
+                raw = actor_import.original(meta["actor"], source)
+            data = base64.b64encode(raw).decode("ascii")
+            del raw
+            textures = actor_import.texture_files(meta["actor"], source)
+            with self.lock:
+                self._owned(obj, "running")
+            return dict(data=data, sha256=meta["sha256"], textures=textures)
 
     def mix_solve(self, obj):
         with self.solve_lock:
@@ -303,6 +349,18 @@ def for_peer(peer: str) -> Deliveries:
             q = _peers[peer] = Deliveries(remote=True)
         q.last_access = time.monotonic()
         return q
+
+
+def active_assets(field):
+    """Return only IDs being transferred, without exposing receiver metadata."""
+    def keys(queues):
+        return {j["meta"][field] for q in queues for j in q.jobs.values()
+                if field in j.get("meta", {})}
+
+    with deliveries.lock:
+        used = keys([deliveries])
+    with _peer_lock:
+        return used | keys(_peers.values())
 
 
 def expire_all():

@@ -1,0 +1,21 @@
+.purge-list {
+  padding: 0;
+  margin: 10px 0;
+  max-height: min(35vh, 310px);
+  overflow-y: auto;
+}
+.purge-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.purge-list li > svg { flex: none; color: var(--dim); }
+.purge-list small { display: block; margin-top: 3px; color: var(--orange); }
+.library .sortbar .btn.danger { white-space: nowrap; padding-inline: 4px; }
+@media (max-width: 1080px) {
+  .library .sortbar:has(.danger) > svg,
+  .library .sortbar .danger svg { display: none; }
+}

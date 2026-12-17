@@ -19,6 +19,7 @@ import SourceSkeleton from './SourceSkeleton'
 import { post } from './api'
 import { hierarchy, ancestors, detectedMap, markers, jointConflict, withJoint } from './fbxMapData'
 import './fbx.css'
+import { importActor } from './ActorFiles'
 
 const middle = { hips: '骨盆', chest: '胸部', neck: '颈部', head: '头部' }
 const paired = {
@@ -128,7 +129,7 @@ function OccupiedJoint({ conflict, nodes, map, resolve, recommended }) {
 }
 
 export default function FBXMap({ s }) {
-  const { file, info, record, remaining } = s.modal
+  const { file, info, record, remaining, actor } = s.modal
   const initial = useMemo(
     () => ({
       roles: record?.fbx.roles ?? info.roles,
@@ -340,6 +341,7 @@ export default function FBXMap({ s }) {
   }
   async function submit() {
     if (blocked || conflict || s.busy) return
+    if (actor) return importActor(file, actor, {skeleton:info.skeleton, ...map})
     const result = await upload([file], {
       skeleton: info.skeleton,
       ...map,
@@ -412,7 +414,7 @@ export default function FBXMap({ s }) {
       <div className="row fbx-summary">
         <strong title={file.name}>{file.name}</strong>
         <span>
-          {info.fps} fps · {originalCount || visible.length} {originalCount ? '根源骨骼' : '个层级节点'}
+          {actor ? '角色绑定姿态' : info.fps+' fps'} · {originalCount || visible.length} {originalCount ? '根源骨骼' : '个层级节点'}
         </span>
         <span className="grow" />
         <span className="status-key valid">
@@ -428,7 +430,7 @@ export default function FBXMap({ s }) {
         </b>
       </div>
       <div className="fbx-toolbar">
-        <Select aria-label="动画段" value={take} onChange={(e) => setTake(+e.target.value)}>
+        {!actor && <><Select aria-label="动画段" value={take} onChange={(e) => setTake(+e.target.value)}>
           <option value="-1">全部动画段（{info.takes.length}）</option>
           {info.takes.map((t) => (
             <option key={t.id} value={t.id}>
@@ -442,7 +444,7 @@ export default function FBXMap({ s }) {
               {v}
             </option>
           ))}
-        </Select>
+        </Select></>}
         <Btn className="box map-detect" icon={ScanSearch} onClick={detect}>
           自动识别
         </Btn>
@@ -661,17 +663,17 @@ export default function FBXMap({ s }) {
         )}
       </div>
       <div className="modal-actions">
-        <CheckBox label="记住这套骨架的映射" value={remember} onChange={setRemember} />
+        {actor ? <span>角色 · {actor.name}</span> : <CheckBox label="记住这套骨架的映射" value={remember} onChange={setRemember} />}
         <span className="grow" />
         <Btn
           className="box"
           disabled={!!s.busy}
-          onClick={() => (remaining.length ? mapFBX(remaining) : dialog(null))}
+          onClick={() => actor ? dialog('import',{kind:'actor',actor,actorFiles:[file]}) : (remaining.length ? mapFBX(remaining) : dialog(null))}
         >
           {remaining.length ? '跳过此文件' : '取消'}
         </Btn>
         <Btn icon={Check} className="primary" disabled={!!s.busy || !!conflict || !!blocked} onClick={submit}>
-          {remaining.length ? '导入并继续' : '确认导入'}
+          {actor ? '确认导入角色' : remaining.length ? '导入并继续' : '确认导入'}
         </Btn>
       </div>
       {conflict && (

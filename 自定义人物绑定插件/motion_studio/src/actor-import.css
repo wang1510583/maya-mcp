@@ -1,0 +1,34 @@
+.modal.import { width: min(538px,94vw); }
+.modal.import .segments { margin-bottom: 16px; }
+.actor-import .import-zone { height:auto; min-height:125px; padding:18px; gap:5px; }
+.actor-import .import-zone strong { word-break:break-all; }
+.actor-import .field > span:first-child { min-width:76px; }
+.texture-row { margin:10px 0; color:#aab8c7; font-size:12px; }
+.texture-row .btn { flex:none; }
+.maya-transfer .segments { margin:15px 0; }
+.maya-transfer .download-row { display:flex; gap:8px; flex-wrap:wrap; }
+.actor-import .field > input { min-width:0; }
+.actor-actions { margin:10px 0; display:flex; flex-wrap:wrap; gap:8px; }
+.actor-source { padding:10px 12px; border-radius:8px; background:#161d24; margin:8px 0; font-size:12px; line-height:1.7; word-break:break-all; }
+.actor-source summary { cursor:pointer; }
+.actor-export .thumb { flex:none; width:82px; height:68px; }
+.actor-export .export-summary .grow { min-width:0; }
+.actor-export .export-summary strong { display:block; }
+.header-end .rig-download {
+  height: 32px;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 0 10px;
+}
+.rig-download svg { color: var(--teal); }
+@media (max-width: 1150px) {
+  .header-end .rig-download { padding: 0 7px; gap: 5px; }
+  .rig-download span { display: none; }
+  .rig-download::after { content: "插件下载"; }
+}
+@media (max-width: 825px) {
+  .header-end .rig-download { width: 30px; padding: 0; }
+  .rig-download::after { content: none; }
+}
+.actor-meta .quick-actor{margin-top:9px; gap:6px}.actor-meta .quick-actor .btn{height:28px;font-size:12px}

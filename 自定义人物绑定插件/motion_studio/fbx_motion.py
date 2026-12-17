@@ -990,6 +990,12 @@ def preview(raw, record, model=None):
         ids = None
         if exact and (not canonical or detail["pose"] == "standard"):
             ids = match_actor(Skeleton(exact["nodes"]), model, exact["roles"])
+        if ids and model.get("version") == "FBX":
+            # A bind facing the opposite way must use the normalized reference.
+            from fbx_retarget import facing
+            table = model["chains"]
+            if facing(table, reference(model, "base")[:, :3]) @ facing(table, reference(model)[:, :3]) < .999:
+                ids = None
         if ids:
             frames = tracks["exact"][:, np.asarray(ids) - 1].astype(float)
             frames[..., 3:7] = unit(frames[..., 3:7])

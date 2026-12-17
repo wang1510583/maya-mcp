@@ -9,8 +9,26 @@ export const meshLabel = (s) =>
     .replace(/FBXASC(\d{3})/g, (_, v) => String.fromCharCode(+v))
     .replace(/^0\d+_/, '')
     .replace(/001$/, '')
-export const hiddenByDefault = (m) =>
-  m.meshes.flatMap((mesh, i) => (!mesh.visible || /SDW/i.test(mesh.name) ? [i] : []))
+// Numbered facial expression meshes sometimes occupy exactly the same space.
+// Display one variant by default, keeping every original mesh selectable.
+const defaultHidden = new WeakMap()
+export function hiddenByDefault(m) {
+  if (defaultHidden.has(m)) return defaultHidden.get(m)
+  const seen = new Map()
+  const hidden = []
+  m.meshes.forEach((mesh,i)=>{
+    if (!mesh.visible || /SDW/i.test(mesh.name)) { hidden.push(i);return }
+    const part = mesh.name.match(/^(.*(?:face|expression))[_ .-]?\d+$/i)
+    if (!part || !mesh.bounds) return
+    const [x,y,z,u,v,w] = mesh.bounds
+    const kind = part[1].toLowerCase() + '/' + mesh.groups.map(g=>g.material).join()
+    const prev = seen.get(kind)
+    if (prev && Math.hypot(x+u-prev[0], y+v-prev[1], z+w-prev[2]) < 0.25*Math.max(u-x,v-y,w-z)) hidden.push(i)
+    else seen.set(kind,[x+u,y+v,z+w])
+  })
+  defaultHidden.set(m,hidden)
+  return hidden
+}
 const textureLoader = new T.TextureLoader()
 const makeRenderer = (options) => {
   const renderer = new T.WebGLRenderer({
@@ -46,14 +64,10 @@ function lights(scene, shadow) {
   scene.add(fill)
   return main
 }
-function material(info, mesh, done) {
+function material(info, mesh, map) {
   const params = { side: T.DoubleSide, roughness: 0.85, metalness: 0 }
   const m = new T.MeshStandardMaterial(params)
-  if (info?.map) {
-    const map = textureLoader.load(info.map, done, undefined, done)
-    map.colorSpace = T.SRGBColorSpace
-    map.wrapS = map.wrapT = T.RepeatWrapping
-    map.anisotropy = 4
+  if (map) {
     m.map = map
     m.alphaTest = 0.45
     m.emissiveMap = map
@@ -66,9 +80,9 @@ function material(info, mesh, done) {
   }
   return m
 }
-function geometry(mesh) {
+function vertexGeometry(data) {
   const g = new T.BufferGeometry()
-  const buffer = new T.InterleavedBuffer(decode(mesh.vertex), 16)
+  const buffer = new T.InterleavedBuffer(data, 16)
   for (const [name, n, offset] of [
     ['position', 3, 0],
     ['normal', 3, 3],
@@ -78,6 +92,10 @@ function geometry(mesh) {
   ]) {
     g.setAttribute(name, new T.InterleavedBufferAttribute(buffer, n, offset))
   }
+  return g
+}
+function geometry(mesh) {
+  const g = vertexGeometry(decode(mesh.vertex))
   let index = [],
     count = 0
   mesh.groups.forEach(({ index: encoded }, i) => {
@@ -95,6 +113,81 @@ function geometry(mesh) {
   g.setIndex(new T.BufferAttribute(combined, 1))
   return g
 }
+// Small armour and costume pieces often reuse the same material hundreds
+// of times. Share draws only in the viewer. Keep original part IDs, vertex
+// seams and a separate inverse bind for every skin slot, even on one joint.
+function batches(model) {
+  const parts = []
+  const byMaterial = new Map()
+  model.meshes.forEach((mesh, i) => {
+    if (model.meshes.length < 32 || mesh.groups.length !== 1) {
+      parts.push([i])
+      return
+    }
+    const id = mesh.groups[0].material
+    const hair = !model.materials[id]?.map && /hair/i.test(mesh.name)
+    const key = JSON.stringify([id, hair])
+    let batch = byMaterial.get(key)
+    if (!batch || batch.slots + mesh.joints.length > 1024) {
+      batch = { slots: 0, ids: [] }
+      byMaterial.set(key, batch)
+      parts.push(batch.ids)
+    }
+    batch.ids.push(i)
+    batch.slots += mesh.joints.length
+  })
+  return parts
+}
+
+function skinGeometry(model, ids) {
+  const mesh = model.meshes[ids[0]]
+  if (ids.length === 1) {
+    return {
+      geo: geometry(mesh),
+      joints: mesh.joints,
+      inverse: decode(mesh.inverse),
+      visible: (hidden) => !hidden.has(ids[0]),
+    }
+  }
+  const joints = [], blocks = []
+  let size = 0, count = 0
+  for (const id of ids) {
+    const part = model.meshes[id]
+    const data = decode(part.vertex)
+    const indices = decode(part.groups[0].index, Uint32Array)
+    for (let v = 8; v < data.length; v += 16)
+      for (let k = v; k < v + 4; k++) data[k] += joints.length
+    for (let j = 0; j < indices.length; j++) indices[j] += size / 16
+    blocks.push({ id, data, indices, size, jointOffset: joints.length })
+    joints.push(...part.joints)
+    size += data.length
+    count += indices.length
+  }
+  const vertex = new Float32Array(size)
+  const inverse = new Float32Array(joints.length * 16)
+  for (const block of blocks) {
+    vertex.set(block.data, block.size)
+    inverse.set(decode(model.meshes[block.id].inverse), block.jointOffset * 16)
+  }
+  const geo = vertexGeometry(vertex)
+  geo.setIndex(new T.BufferAttribute(new Uint32Array(count), 1))
+  geo.addGroup(0, count, 0)
+  // Only touch triangle indices on visibility changes, never per frame.
+  const ranges = blocks.map(({ id, indices }) => ({ id, indices }))
+  function visible(hidden) {
+    let n = 0
+    for (const { id, indices } of ranges) {
+      if (hidden.has(id)) continue
+      geo.index.array.set(indices, n)
+      n += indices.length
+    }
+    geo.index.needsUpdate = true
+    geo.setDrawRange(0, n)
+    return n > 0
+  }
+  return { geo, joints, inverse, visible }
+}
+
 function hierarchy(model, color) {
   const lines = new T.BufferGeometry(),
     points = new T.BufferGeometry()
@@ -138,32 +231,38 @@ export function makeActor(model, notify = () => {}, source = false) {
     bones = model.bones.map(() => new T.Bone())
   bones.forEach((b, i) => (bones[model.bones[i].parent] || group).add(b))
   const pending = []
-  const skins = model.meshes.map((m) => {
+  const textures = new Map()
+  function texture(url) {
+    if (!url) return null
+    if (!textures.has(url)) {
+      let ready
+      pending.push(new Promise((resolve) => { ready = resolve }))
+      const done = () => { ready(); notify() }
+      const map = textureLoader.load(url, done, undefined, done)
+      map.colorSpace = T.SRGBColorSpace
+      map.wrapS = map.wrapT = T.RepeatWrapping
+      map.anisotropy = 4
+      textures.set(url, map)
+    }
+    return textures.get(url)
+  }
+  const skins = batches(model).map((ids) => {
+    const m = model.meshes[ids[0]]
     const mats = m.groups.map((g) => {
       const info = model.materials[g.material]
-      let done
-      if (info?.map)
-        pending.push(
-          new Promise((resolve) => {
-            done = resolve
-          })
-        )
-      return material(info, m, () => {
-        done?.()
-        notify()
-      })
+      return material(info, m, texture(info?.map))
     })
-    const mesh = new T.SkinnedMesh(geometry(m), mats)
-    const inv = decode(m.inverse)
+    const { geo, joints, inverse, visible } = skinGeometry(model, ids)
+    const mesh = new T.SkinnedMesh(geo, mats)
     const skeleton = new T.Skeleton(
-      m.joints.map((i) => bones[i]),
-      m.joints.map((_, i) => new T.Matrix4().fromArray(inv, i * 16))
+      joints.map((i) => bones[i]),
+      joints.map((_, i) => new T.Matrix4().fromArray(inverse, i * 16))
     )
     mesh.bind(skeleton, new T.Matrix4())
     mesh.frustumCulled = false
     mesh.castShadow = true
     group.add(mesh)
-    return mesh
+    return { mesh, visible }
   })
   const skeleton = model.id === 'standard' ? standardDisplay(model) : hierarchy(model, source ? 0xffbf7c : 0x28ffe0)
   group.add(skeleton.group)
@@ -181,8 +280,9 @@ export function makeActor(model, notify = () => {}, source = false) {
   ) {
     const key = JSON.stringify([hidden, style, opacity])
     if (key !== prev) {
-      skins.forEach((mesh, i) => {
-        mesh.visible = !hidden.includes(i) && style !== 'rig'
+      const excluded = new Set(hidden)
+      skins.forEach(({ mesh, visible }) => {
+        mesh.visible = style !== 'rig' && visible(excluded)
         mesh.material.forEach((material, j) => {
           if (!material.userData.saved)
             material.userData.saved = { map: material.map, color: material.color.clone() }
@@ -217,10 +317,9 @@ export function makeActor(model, notify = () => {}, source = false) {
   }
   function dispose() {
     group.removeFromParent()
-    for (const mesh of skins) {
-      mesh.skeleton.dispose()
-      for (const mat of mesh.material) mat.userData.saved?.map?.dispose()
-    }
+    for (const { mesh } of skins) mesh.skeleton.dispose()
+    for (const map of textures.values()) map.dispose()
+    textures.clear()
     disposeObjects(group)
   }
   set(model.reference)
@@ -267,8 +366,7 @@ function ground() {
   return { grid, plane }
 }
 
-export function stage(element, onAngle, onBone) {
-  const renderer = makeRenderer()
+export function stage(element, onAngle, onBone, renderer = makeRenderer()) {
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -292,6 +390,7 @@ export function stage(element, onAngle, onBone) {
     dirty = true,
     destroyed = false,
     lastPose,
+    previousFrame,
     frameId = 0
   let down = null
   function mouseDown(e) {
@@ -365,6 +464,16 @@ export function stage(element, onAngle, onBone) {
     }
     return target
   }
+  function sceneHeight() {
+    return Math.max(
+      10,
+      ...actors.filter((a, i) => a && (!i || options.compare)).map((a) => a.model.height)
+    )
+  }
+  function frameSize() {
+    // In a comparison, the gap can be wider than both actors combined.
+    return Math.max(sceneHeight(), options.compare ? options.span ?? options.spacing : 0)
+  }
   function track() {
     if (!lastPose || !actors[0]) return
     const center = motionCenter()
@@ -374,6 +483,24 @@ export function stage(element, onAngle, onBone) {
     plane.position.set(x, 0.01, z)
     sun.target.position.set(x, 0, z)
     sun.position.copy(lightOffset).add(sun.target.position)
+    if (previousFrame) {
+      // Preserve both the pivot and the eye relative to the displayed hips.
+      // Only the first evaluated pose knows the new root travel and offsets.
+      const ratio = frameSize() / previousFrame.size
+      for (const point of [ctrl.target, cam.position]) {
+        point.sub(previousFrame.center).multiplyScalar(ratio).add(center)
+      }
+      const distance = cam.position.distanceTo(ctrl.target)
+      ctrl.minDistance = Math.min(12, sceneHeight() * 0.06, distance)
+      ctrl.maxDistance = Math.max(3500, distance * 1.5)
+      cam.near = Math.min(1, sceneHeight() / 160)
+      cam.far = Math.max(10000, distance * 4)
+      cam.updateProjectionMatrix()
+      // Motion through this frame is already included in the adjustment.
+      tracked.copy(center)
+      tracked.y = Math.max(0, center.y - actors[0].model.height * 0.66)
+      previousFrame = null
+    }
     if (!options.follow) return
     // Move the camera and orbit pivot together, keeping manual pan, zoom
     // and viewing angle intact. Absolute tracking also handles jumps and loops.
@@ -384,10 +511,11 @@ export function stage(element, onAngle, onBone) {
     tracked.copy(center)
   }
   function fit(view = 'orbit', current = false) {
-    const tall = Math.max(
-      10,
-      ...actors.filter((a, i) => a && (!i || options.compare)).map((a) => a.model.height)
-    )
+    previousFrame = null
+    const tall = sceneHeight()
+    ctrl.minDistance = Math.min(12, tall * 0.06)
+    cam.near = Math.min(1, tall / 160)
+    cam.updateProjectionMatrix()
     const width = tall * (options.follow ? 1.05 : 0.86) + (options.compare ? options.span ?? options.spacing : 0)
     const dist =
       (Math.max(tall * (options.follow ? 1.44 : 1.25), (width / cam.aspect) * 1.06) * 0.5) / Math.tan(T.MathUtils.degToRad(cam.fov * 0.5))
@@ -410,20 +538,19 @@ export function stage(element, onAngle, onBone) {
     refresh()
   }
   function setModels(target, source) {
-    let changed = false
     const models = [target, source]
+    if (models.every((m, i) => actors[i]?.model === m)) return false
+    if (actors[0] && lastPose) previousFrame = { center: motionCenter(), size: frameSize() }
+    lastPose = null
     for (let i = 0; i < 2; i++) {
       if (actors[i]?.model === models[i]) continue
-      changed = true
       actors[i]?.dispose()
       actors[i] = models[i] ? makeActor(models[i], refresh, i === 1) : null
       if (actors[i]) scene.add(actors[i].group)
     }
-    if (changed) {
-      lastPose = null
-      fit()
-    }
+    if (target && !previousFrame) fit()
     refresh()
+    return !!previousFrame
   }
   function frameAll(evaluate, duration) {
     if (!evaluate || !actors[0]) return fit()
@@ -480,7 +607,7 @@ export function stage(element, onAngle, onBone) {
     plane.visible = opt.shadow
     renderer.shadowMap.enabled = opt.shadow
     if (actors[1]) actors[1].group.visible = opt.compare
-    if (compare || reset) fit()
+    if (compare || (reset && !previousFrame)) fit()
     refresh()
   }
   function update(p) {

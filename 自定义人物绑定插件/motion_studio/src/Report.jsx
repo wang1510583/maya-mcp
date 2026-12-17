@@ -104,7 +104,7 @@ export default function Report({ s, engine }) {
         <div>
           <dt>{m.fbx ? 'FBX 适配' : '绑定求解'}</dt>
           <dd>
-            {m.fbx ? solved?.method === 'direct'
+            {solved?.source === 'native-preview' ? '使用已有角色缓存适配' : m.fbx ? solved?.method === 'direct'
               ? '同骨架还原 · ' + solved.bones + ' 根骨骼'
               : '步幅比例 ' + fmt(solved?.scale || 1) + '× · ' + (solved?.digits ?? 0) + ' 条指链'
               : '回读 ' + (solved?.curves ?? 0) + ' 条曲线 · 匹配手腕 ' + (solved?.wrists ?? 0) + ' 次'}
@@ -113,7 +113,7 @@ export default function Report({ s, engine }) {
         <div>
           <dt>工作方式</dt>
           <dd>
-            {m.fbx ? '标准骨架 ' + (m.canonical?.skeleton || '') : '原绑定求解'}{p.tuning[a.id]?.mode === 'ik' && ' + IK 链修正'} ·{' '}
+            {m.fbx ? '标准骨架 ' + (m.canonical?.skeleton || '') : solved?.source === 'native-preview' ? '缓存重定向' : '原绑定求解'}{p.tuning[a.id]?.mode === 'ik' && ' + IK 链修正'} ·{' '}
             {p.tuning[a.id]?.ground ? '已启用脚底修正' : '原接地高度'}
           </dd>
         </div>

@@ -48,6 +48,8 @@ import {
   warn,
   seek,
   switchMode,
+  showsOriginal,
+  toggleActorPose,
 } from './studio'
 import { meshLabel, hiddenByDefault } from './render'
 import { action } from './api'
@@ -56,10 +58,12 @@ export function Actors({ rigs }) {
   const s = useStudio(),
     a = actorOf(s),
     [group, groupBy] = useState(''),
-    [open, expand] = useState(true)
+    [open, expand] = useState(false)
   const list = s.lib.characters.filter((x) => !x.archived)
   const groups = [...new Set(list.map((c) => c.group))]
-  const model = rigs?.target?.model
+  useEffect(() => { groupBy('') }, [a?.id])
+  const original = showsOriginal(s)
+  const model = rigs?.target?.model?.id === a?.id ? rigs?.target?.model : null
   const hidden = model ? s.project.hidden[a?.id] || hiddenByDefault(model) : []
   function hide(arr) {
     if (model && a) change({ hidden: { ...s.project.hidden, [a.id]: arr } })
@@ -81,7 +85,7 @@ export function Actors({ rigs }) {
             <option key={g}>{g}</option>
           ))}
         </Select>
-        {!s.lib.remote && <Btn icon={Plus} title="添加绑定角色" onClick={() => dialog('register')} className="box" />}
+        <Btn icon={Plus} title="导入角色" onClick={() => dialog('import',{kind:'actor'})} className="box" />
       </div>
       <div className="avatargrid scroll">
         {list
@@ -105,14 +109,14 @@ export function Actors({ rigs }) {
             </button>
           ))}
         {!list.length && (
-          <button className="add-actor" onClick={() => dialog('register')}>
+          <button className="add-actor" onClick={() => dialog('import',{kind:'actor'})}>
             <Plus />
             添加角色
           </button>
         )}
       </div>
       {a && (
-        <div className="actor-meta">
+        <div className={a.ready ? 'actor-meta has-base' : 'actor-meta'}>
           <div>
             <strong>{a.name}</strong>
             <Btn title="角色详情与操作" icon={Ellipsis} onClick={(e) => menu(e, 'actor', a)} />
@@ -124,28 +128,53 @@ export function Actors({ rigs }) {
             <span>·</span>
             {model ? Math.round(model.height) + ' cm' : ''}
           </p>
+          {a.ready && (
+            <div className="row quick-actor">
+              <Btn className="box grow" data-pose="base" active={original} aria-pressed={original}
+                onClick={() => toggleActorPose(true)}>
+                {original ? '返回动作' : '原始姿态'}
+              </Btn>
+              <Btn className="box grow" data-pose="reference" active={s.rest && !original}
+                aria-pressed={s.rest && !original} onClick={() => toggleActorPose()}>
+                {s.rest && !original ? '返回动作' : '初始姿态'}
+              </Btn>
+              <Btn className="box grow" onClick={() => dialog('export', { actorExport: true })}>导出角色</Btn>
+            </div>
+          )}
         </div>
       )}
+      {a && (
+        <button className="foot-note" type="button" onClick={() => dialog('actor', { item: a })}>
+          <span className={'led ' + (a.ready && (!a.stale || s.lib.remote) ? '' : 'warn')} />
+          <span>
+            {a.stale && !s.lib.remote ? '源场景已变化或离线' : a.ready ? '已缓存 ' + a.clips.length + ' 个动作' : '等待生成缓存'}
+          </span>
+          <Info size={14} />
+        </button>
+      )}
       <div className="separate section-head">
-        <button onClick={() => expand(!open)}>
+        <button type="button" aria-expanded={open} onClick={() => expand(!open)}>
           {open ? <ChevronDown /> : <ChevronRight />}
           <b>模型分件</b>
         </button>
-        <span className="grow" />
-        <Btn
-          title="恢复默认显示"
-          icon={RefreshCw}
-          size={13}
-          disabled={!model}
-          onClick={() => hide(hiddenByDefault(model))}
-        />
-        <Btn
-          title={hidden.length ? '全部显示' : '全部隐藏'}
-          icon={hidden.length ? Eye : EyeOff}
-          size={15}
-          disabled={!model}
-          onClick={() => hide(hidden.length ? [] : model.meshes.map((_, i) => i))}
-        />
+        {open && (
+          <>
+            <Btn
+              title="恢复默认显示"
+              icon={RefreshCw}
+              size={13}
+              disabled={!model}
+              onClick={() => hide(hiddenByDefault(model))}
+            />
+            <Btn
+              title={hidden.length ? '全部显示' : '全部隐藏'}
+              icon={hidden.length ? Eye : EyeOff}
+              size={15}
+              disabled={!model}
+              onClick={() => hide(hidden.length ? [] : model.meshes.map((_, i) => i))}
+            />
+          </>
+        )}
       </div>
       {open && (
         <div className="meshes scroll">
@@ -165,16 +194,6 @@ export function Actors({ rigs }) {
             )
           })}
           {model && !model.meshes.length && <p>该角色仅含骨架</p>}
-        </div>
-      )}
-      <div className="grow" />
-      {a && (
-        <div className="foot-note" onClick={() => dialog('actor', { item: a })}>
-          <span className={'led ' + (a.ready && (!a.stale || s.lib.remote) ? '' : 'warn')} />
-          <span>
-            {a.stale && !s.lib.remote ? '源场景已变化或离线' : a.ready ? '已缓存 ' + a.clips.length + ' 个动作' : '等待生成缓存'}
-          </span>
-          <Info size={14} />
         </div>
       )}
     </aside>
@@ -338,7 +357,16 @@ export function Library({ rigs }) {
             </Select>
             <span className="grow" />
             {arch ? (
-              <span>回收站</span>
+              <Btn
+                title="清空回收站"
+                icon={Trash2}
+                className="small danger"
+                size={14}
+                disabled={!ms.length}
+                onClick={() => dialog('purge', { kind: 'motion', items: ms, all: true })}
+              >
+                清空回收站
+              </Btn>
             ) : (
               <Btn size={14} title="多选动作" icon={SquareCheckBig} onClick={batchMode}>
                 多选
@@ -444,7 +472,7 @@ export function Library({ rigs }) {
         {!all.length && (
           <Blank
             icon={arch ? Trash2 : Film}
-            title={arch ? '回收站为空' : !ms.length ? '导入你的第一个动作' : '没有匹配的动作'}
+            title={arch && !ms.length ? '回收站为空' : !ms.length ? '导入你的第一个动作' : '没有匹配的动作'}
           >
             {!arch && (
               <Btn

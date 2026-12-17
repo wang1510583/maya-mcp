@@ -9,6 +9,7 @@ import {
   Undo2,
   Redo2,
   Download,
+  Package,
   LoaderCircle,
   ChevronDown,
   CheckCircle2,
@@ -105,6 +106,18 @@ function Header({ s }) {
         ))}
       </nav>
       <div className="header-end row">
+        {lib.remote && (
+          <a
+            className="btn box rig-download"
+            href="/api/client-download"
+            download="集成角色绑定_1.35.0.zip"
+            aria-label="下载集成角色绑定"
+            title="下载集成角色绑定 1.35.0 完整插件（含动序）"
+          >
+            <Package size={15} aria-hidden="true" />
+            <span>下载集成角色绑定</span>
+          </a>
+        )}
         <button
           className={'jobs ' + (busy.length ? 'running' : '')}
           onClick={() => dialog('tasks')}
@@ -204,7 +217,12 @@ function Workspace() {
   const drop = (e) => {
     e.preventDefault()
     setDrag(false)
-    if (e.dataTransfer.files.length) upload(Array.from(e.dataTransfer.files))
+    if (e.dataTransfer.files.length) {
+      const files=Array.from(e.dataTransfer.files)
+      if (s.modal?.kind==='actor'||e.target.closest('.side.actors')||files.some(f=>/\.(zip|json|gz|png|jpe?g|bmp|dds|tiff?|tga|webp)$/i.test(f.name)))
+        dialog('import',{kind:'actor',actorFiles:files})
+      else upload(files)
+    }
     else if (!e.target.closest('.lane')) {
       const m = s.lib.motions.find((m) => m.id === e.dataTransfer.getData('application/x-motion'))
       if (m && !e.target.closest('.library')) {
@@ -218,7 +236,7 @@ function Workspace() {
       className={'app ' + s.mode + '-mode'}
       onDragOver={(e) => {
         e.preventDefault()
-        if (e.dataTransfer.types.includes('Files')) setDrag(true)
+        if (e.dataTransfer.types.includes('Files') && !s.modal) setDrag(true)
       }}
       onDrop={drop}
       onDragLeave={(e) => {
@@ -243,7 +261,7 @@ function Workspace() {
       {drag && (
         <div className="drag-over">
           <FileUp size={34} />
-            松开导入 .rigmotion 或 .fbx 动作
+            拖到左侧角色库导入角色，拖到动作库导入动作
         </div>
       )}
     </div>

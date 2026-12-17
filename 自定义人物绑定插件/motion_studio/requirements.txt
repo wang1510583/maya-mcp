@@ -1,2 +1,3 @@
-# Only required for FBX skeletal motion import. Native Maya clips use the standard library.
+# FBX, skeleton retargeting, skinned character preview and textures.
 numpy>=1.24,<3
+Pillow>=11.3,<13

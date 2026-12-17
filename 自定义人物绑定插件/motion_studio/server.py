@@ -26,7 +26,7 @@ STATIC = lib.ROOT / "dist"
 picker_lock = threading.Lock()
 CONTROL = lib.DATA / "service.json"
 TOKEN = secrets.token_urlsafe(32)
-VERSION = "1.8.0"
+VERSION = "1.9.3"
 MAYA_POST = {
     "/api/maya/heartbeat": "heartbeat",
     "/api/maya/bye": "bye",
@@ -34,6 +34,7 @@ MAYA_POST = {
     "/api/maya/claim": "claim",
     "/api/maya/complete": "complete",
     "/api/maya/mix-solve": "mix_solve",
+    "/api/maya/character": "character",
 }
 
 
@@ -90,6 +91,9 @@ def index(remote=False):
 
 def update(obj):
     op = obj["op"]
+    if op in ("purgeReview", "purge"):
+        import asset_trash
+        return asset_trash.update(obj)
     if op == "sync" or op == "folder":
         folder = pick(True) if op == "folder" else lib.LIBRARY
         if not folder:
@@ -107,6 +111,7 @@ def update(obj):
         key = lib.identifier(obj["id"])
         if obj.get("refresh"):
             old = lib.read(lib.DB)["characters"][key]
+            lib.require(not old.get("sourceFormat"), "导入的角色请使用导入角色界面更新")
             lib.add_actor(old["file"])
         return dict(jobs=worker.previews(key, obj.get("motion"), True))
     if op == "save":
@@ -259,6 +264,21 @@ class Handler(BaseHTTPRequestHandler):
                         raw, lib.read(lib.DB), options.get("take", -1)
                     )
                 )
+            if route in ("/api/inspect-actor", "/api/actor-upload", "/api/actor-associate"):
+                import actor_import
+                filename = unquote(self.headers.get("X-Filename", ""))
+                options = json.loads(unquote(self.headers.get("X-FBX-Map", "{}")))
+                if route == "/api/inspect-actor":
+                    return self.obj(actor_import.inspect(raw,filename))
+                if route == "/api/actor-associate":
+                    return self.obj(actor_import.associate(raw, filename, options))
+                result = actor_import.upload(raw, filename, options)
+                jobs = worker.previews(result["id"])
+                return self.obj(dict(result, jobs=jobs))
+            if route == "/api/actor-pose":
+                import actor_import
+                result = actor_import.save_pose(json.loads(raw))
+                return self.obj(dict(result, jobs=worker.previews(result["id"])))
             if route == "/api/upload":
                 name = unquote(self.headers.get("X-Filename", ""))
                 options = self.headers.get("X-FBX-Map")
@@ -285,11 +305,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.obj(maya_bridge.layout(lib.identifier(route[len("/api/maya/layout/"):])))
         if route == "/api/maya/selection":
             return self.obj(queue.selection())
+        if route == "/api/client-download":
+            package = lib.ROOT.parent / "客户端安装包" / "集成角色绑定_1.35.0.zip"
+            return self.send(package, "application/zip")
         if route == "/api/library":
             return self.obj(index(remote=bool(access)))
         if route.startswith("/api/"):
             command, *keys = route[5:].split("/")
             keys = [lib.identifier(k) for k in keys]
+            if command in ("actor-cache", "actor-fbx", "actor-initial"):
+                import actor_import
+                data = (actor_import.archive(keys[0]) if command == "actor-cache"
+                        else actor_import.actor_files.package(keys[0], command == "actor-initial"))
+                self.response(200, "application/zip", len(data))
+                return self.wfile.write(data)
             if command == "project":
                 return self.send(lib.PROJECTS / (keys[0] + ".json"), "application/json")
             if command == "motion":

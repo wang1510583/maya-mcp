@@ -474,3 +474,25 @@ test('project validation rejects missing assets, invalid rates and duplicate ids
   p.tracks[0].clips.push(first)
   assert.throws(() => validateProject(p, lib))
 })
+
+test('original pose is the unchanged FBX bind, independent of tuning, timeline and playback time', () => {
+  const target = testRig()
+  const m = target.model
+  m.base.set([0, 1, 0, 0], 3) // Bind faces the opposite direction.
+  m.base[0] = 15
+  const saved = m.base.slice()
+  const p = blank('test')
+  p.tuning.test = { ...newTuning(), hip: 3, pose: { 3: [15, 30, -20] } }
+  p.tracks[0].clips = [fragment(A)]
+  for (const mode of ['library', 'edit']) {
+    const original = player({ target }, p, mode, 'a', true, true)
+    assert.deepEqual(original(0.5).pose, saved)
+    original(0).pose.fill(0)
+    assert.deepEqual(original(1).pose, saved)
+    assert.deepEqual(m.base, saved)
+    const initial = player({ target }, p, mode, 'a', true)(0.5).pose
+    assert.equal(initial[0], 0)
+    assert.notEqual(initial[3 * 10 + 3], 0)
+    assert.equal(player({ target }, p, mode, 'a')(0.5).pose[0], 5)
+  }
+})

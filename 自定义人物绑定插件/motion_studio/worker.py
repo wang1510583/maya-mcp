@@ -67,7 +67,7 @@ def cache_file(actor, key, row=None):
         row = read(DB)["motions"].get(key, {})
     # Keep existing previews when the one-time rotation scan found no
     # artifacts. Use the standard track hash for corrected variants.
-    suffix = "." + STANDARD + ".stride3" if row.get("sourceFormat") == "fbx" else ""
+    suffix = "." + STANDARD + ".stride4" if row.get("sourceFormat") == "fbx" else ""
     meta = row.get("canonical", {})
     if suffix and meta.get("rotationRepairs"):
         suffix += "." + identifier(meta["sha256"])[:16]
@@ -77,13 +77,16 @@ def cache_file(actor, key, row=None):
 def actor_state(actor, motions):
     directory = actor_dir(actor)
     ready = (directory / "model.json.gz").is_file()
-    clean = {k: v for k, v in actor.items() if k not in ["file", "stamp"]}
+    clean = {k: v for k, v in actor.items() if k not in ["file", "stamp", "fingerprint", "nativeSources","asset","sourceHash","poseDelta"]}
     try:
         stale = scene_stamp(Path(actor["file"])) != actor["stamp"]
-    except OSError:
-        stale = True
+    except (OSError, KeyError):
+        stale = not actor.get("sourceFormat")
     return dict(
         **clean,
+        originalFBX=(actor.get("asset") or {}).get("filename"),
+        textureCount=len((actor.get("asset") or {}).get("textures", [])),
+        missingTextures=(actor.get("asset") or {}).get("missing", []),
         stale=stale,
         ready=ready,
         clips=[
@@ -176,14 +179,17 @@ def run_task(task):
         )
         loc = actor_dir(actor)
         loc.mkdir(exist_ok=True, parents=True)
-        job = {"scene": actor["file"], "motions": []}
-        imported, errors = [], []
+        job = {"scene": actor.get("file"), "motions": []}
+        imported, errors, adapted = [], [], []
         if task["model"] or not (loc / "model.json.gz").exists():
             job["model"] = str(loc / "model.json.gz")
         for key in task["inputs"]:
             row = db["motions"][key]
             if row.get("sourceFormat") == "fbx":
                 imported.append(row)
+                continue
+            if actor.get("sourceFormat") in ("fbx", "cache"):
+                adapted.append(row)
                 continue
             job["motions"].append(
                 dict(
@@ -204,18 +210,36 @@ def run_task(task):
                 if not imported or not (loc / "model.json.gz").is_file():
                     raise
                 errors.append(str(exc))
+        source_actor = dict(actor, revision=1) if actor.get("poseDelta") else actor
+        if adapted:
+            import actor_preview
+            model = fbx_importer().actor_model(source_actor)
+            for index, row in enumerate(adapted):
+                task["progress"] = index
+                try:
+                    path = cache_file(actor, row["id"], row)
+                    actor_preview.write_preview(row, model, path)
+                    if actor.get("poseDelta"):
+                        import actor_import
+                        actor_import.pose_preview(path, actor["poseDelta"])
+                except actor_preview.MissingSource as e:
+                    task.setdefault("skipped", []).append(row["name"] + " · " + str(e))
+                except (ValueError, RuntimeError, OSError, KeyError, TypeError, IndexError) as exc:
+                    errors.append(row["name"] + " · " + str(exc))
         if imported:
             # Never pass uploaded FBX data to Maya or execute scene scripts.
             importer = fbx_importer()
-            model = importer.actor_model(actor)
+            model = importer.actor_model(source_actor)
             for index, row in enumerate(imported):
                 task["progress"] = task["total"] - len(imported) + index
                 try:
                     if needs_rotation_scan(row):
                         row, _ = importer.ensure_standard(row, upgrade=True)
-                    importer.write_preview(
-                        row, model, cache_file(actor, row["id"], row)
-                    )
+                    path = cache_file(actor, row["id"], row)
+                    importer.write_preview(row, model, path)
+                    if actor.get("poseDelta"):
+                        import actor_import
+                        actor_import.pose_preview(path, actor["poseDelta"])
                 except (
                     KeyError,
                     ValueError,
@@ -277,19 +301,26 @@ def previews(actor_id=None, clip_id=None, force=False, cached_only=False, includ
         db = read(DB)
         if actor_id:
             require(actor_id in db["characters"], "找不到角色")
+        native = None
         for key, actor in db["characters"].items():
             if actor.get("archived") or (actor_id and actor_id != key):
                 continue
             ready = (actor_dir(actor) / "model.json.gz").is_file()
             if cached_only and not ready:
                 continue
+            portable = actor.get("sourceFormat") in ("fbx", "cache")
+            if portable and native is None:
+                import actor_preview
+                native = actor_preview.available()
             inputs = [
                 k
                 for k, m in db["motions"].items()
                 if (not clip_id or k == clip_id)
                 and (include is None or k in include)
                 and not m.get("archived")
-                and (MAYA or force or (ready and m.get("sourceFormat") == "fbx"))
+                and ((not portable and (MAYA or force))
+                     or (ready and (m.get("sourceFormat") == "fbx"
+                         or (portable and k in native and k not in actor.get("nativeSources", [])))))
                 and (
                     force
                     or not cache_file(actor, k, m).exists()
@@ -298,7 +329,7 @@ def previews(actor_id=None, clip_id=None, force=False, cached_only=False, includ
                 and (key, k) not in PENDING
             ]
             model = (
-                (not ready or (force and not clip_id))
+                not portable and (not ready or (force and not clip_id))
                 and (key, "model") not in PENDING
                 and bool(MAYA or force)
             )
@@ -314,7 +345,7 @@ def previews(actor_id=None, clip_id=None, force=False, cached_only=False, includ
                 model=model,
                 offline=ready
                 and not model
-                and all(db["motions"][i].get("sourceFormat") == "fbx" for i in inputs),
+                and (portable or all(db["motions"][i].get("sourceFormat") == "fbx" for i in inputs)),
                 total=len(inputs) + int(model),
             )
             ids.append(enqueue(task))

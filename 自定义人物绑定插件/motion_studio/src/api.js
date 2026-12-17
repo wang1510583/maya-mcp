@@ -55,6 +55,10 @@ function once(key, getter) {
 export function clearActor(id) {
   for (const key of cache.keys()) if (key.startsWith(id + ':')) cache.delete(key)
 }
+export function clearMotion(id) {
+  for (const key of cache.keys())
+    if (key.endsWith(':' + id) || key.startsWith('standard:' + id + ':')) cache.delete(key)
+}
 export const modelFor = (a) =>
   once(a.id + ':' + a.revision, async () => {
     const m = setupModel(await get('actor/' + a.id))

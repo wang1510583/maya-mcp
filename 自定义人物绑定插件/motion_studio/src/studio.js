@@ -1,7 +1,7 @@
 import { create } from 'zustand'
-import { action, get, post, clearActor, output, bundle, sourceFile } from './api'
-import { blank, track, fragment, uid, validateProject, slice, duration, end, snap } from './sequence'
-import { newTuning, clamp } from './pose'
+import { action, get, post, clearActor, clearMotion, output, bundle, sourceFile } from './api.js'
+import { blank, track, fragment, uid, validateProject, slice, duration, end, snap } from './sequence.js'
+import { newTuning, clamp } from './pose.js'
 
 export const useClock = create(() => ({ time: 0, playing: false, loop: true, speed: 1 }))
 export const clock = useClock.getState
@@ -18,6 +18,7 @@ export const useStudio = create(() => ({
   trackId: '',
   clipboard: null,
   rest: false,
+  originalPose: false,
   bone: 0,
   view: {
     compare: true,
@@ -46,7 +47,10 @@ export const useStudio = create(() => ({
   zoom: 1,
 }))
 export const state = useStudio.getState
-export const set = useStudio.setState
+// Pose inspection belongs to the viewport, independent of the current actor.
+// Explicit playback, Escape and reference editing still exit the original pose.
+export const set = (patch) =>
+  useStudio.setState(Object.hasOwn(patch, 'rest') ? { originalPose: false, ...patch } : patch)
 export const view = (options) => set((s) => ({ view: { ...s.view, ...options } }))
 export const dialog = (type, props = {}) =>
   set({ modal: type ? { type, ...props } : null, context: null, ...(type ? { msg: null } : {}) })
@@ -72,6 +76,18 @@ export const sourceOf = (s) => s.lib?.characters.find((a) => a.id === s.project.
 export const currentClip = (s) => s.project.tracks.flatMap((t) => t.clips).find((c) => c.id === s.focus)
 export const clipLength = (s) => (s.mode === 'edit' ? duration(s.project.tracks) : motionOf(s)?.duration || 0)
 export const frameRate = (s) => (s.mode === 'edit' ? s.project.fps : motionOf(s)?.fps || s.project.fps)
+export const showsOriginal = (s) =>
+  s.rest && s.originalPose && s.mode !== 'retarget' && !!actorOf(s)?.ready
+
+export function toggleActorPose(original = false) {
+  const s = state()
+  const actor = actorOf(s)
+  if (!actor?.ready) return
+  const showing = original ? showsOriginal(s) : s.rest && !showsOriginal(s)
+  tick({ playing: false })
+  set({ rest: !showing, originalPose: original && !showing })
+}
+
 export function togglePlay() {
   const s = state()
   if (s.rest) set({ rest: false })
@@ -165,7 +181,7 @@ export function chooseActor(id, src = false) {
   const { project: p } = state()
   if ((src && p.actor === id) || (!src && p.source === id)) change({ actor: p.source, source: p.actor })
   else change({ [src ? 'source' : 'actor']: id })
-  set({ bone: 0, context: null, rest: false })
+  set({ bone: 0, context: null })
 }
 export function switchMode(mode) {
   const s = state()
@@ -326,6 +342,17 @@ export async function refresh(boot = false) {
     if (files.length < ids.length) notice('部分导出失败，请打开后台任务查看', true)
     if (files.length) bundle(files).catch(warn)
   }
+  // Purged content can be reimported under the same ID. Invalidate only
+  // affected previews and undo entries, including changes from other tabs.
+  const removedMotions = new Set(old.lib.motions.map(x => x.id))
+  const removedActors = new Set(old.lib.characters.map(x => x.id))
+  for (const x of lib.motions) removedMotions.delete(x.id)
+  for (const x of lib.characters) removedActors.delete(x.id)
+  const purged = removedMotions.size || removedActors.size
+  for (const id of removedMotions) clearMotion(id)
+  for (const id of removedActors) clearActor(id)
+  const valid = p => !removedActors.has(p.actor) && !removedActors.has(p.source) &&
+    !removedMotions.has(p.selected) && !p.tracks.some(t => t.clips.some(c => removedMotions.has(c.motion)))
   const a = lib.characters.filter((a) => !a.archived),
     project = old.project
   const next = { ...project }
@@ -335,7 +362,15 @@ export async function refresh(boot = false) {
   if (!lib.motions.some((x) => x.id === project.selected && !x.archived))
     next.selected = lib.motions.find((m) => !m.archived)?.id || ''
   const changed = ['actor', 'source', 'selected'].some((k) => next[k] !== project[k])
-  const current = changed ? next : project
+  if (!next.actor && old.rest) set({ rest: false })
+  if (removedActors.size) {
+    for (const key of ['hidden', 'tuning', 'revisions']) {
+      if (!next[key]) continue
+      next[key] = { ...next[key] }
+      for (const id of removedActors) delete next[key][id]
+    }
+  }
+  const current = changed || removedActors.size ? next : project
   const validated = checkActorEdits(current, lib)
   const replaced = validated !== current
   set({
@@ -343,9 +378,15 @@ export async function refresh(boot = false) {
     stamp,
     project: validated,
     fault: '',
+    ...(purged ? {
+      history: old.history.filter(valid),
+      future: old.future.filter(valid),
+      checked: old.checked.filter(id => !removedMotions.has(id)),
+      clipboard: removedMotions.has(old.clipboard?.motion) ? null : old.clipboard,
+    } : {}),
     ...(replaced ? { dirty: true, bone: 0, history: [], future: [] } : {}),
   })
-  if (replaced) schedule()
+  if (replaced || changed || purged) schedule()
 }
 export async function mutate(op, params = {}, msg = '') {
   const res = await action(op, params)

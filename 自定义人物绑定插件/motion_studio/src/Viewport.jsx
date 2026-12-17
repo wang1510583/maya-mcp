@@ -28,6 +28,7 @@ import {
   view,
   actorOf,
   sourceOf,
+  showsOriginal,
   motionOf,
   state,
   clipLength,
@@ -77,9 +78,10 @@ export function useEngine(s) {
     }
   }, [key])
   const rigs = data.rigs
+  const original = showsOriginal(s)
   const play = useMemo(
-    () => (data.key === key && rigs ? player(rigs, p, s.mode, p.selected, s.rest) : null),
-    [rigs, key, p, s.mode, s.rest]
+    () => (data.key === key && rigs ? player(rigs, p, s.mode, p.selected, s.rest, original) : null),
+    [rigs, key, p, s.mode, s.rest, original]
   )
   return { rigs, play, error: data.key === key ? data.error : '', loading: data.key !== key }
 }
@@ -114,6 +116,8 @@ export function Viewport({ engine }) {
     evaluate = useRef()
   const [fail, fault] = useState('')
   const { rigs, play, loading, error } = engine
+  const original = showsOriginal(s)
+  const lastBase = useRef(false)
   const compare = !!(v.compare && s.mode === 'retarget' && rigs?.source)
   const key = viewKey(s)
   const auto = useMemo(() => longTravel(rigs?.target?.model, rigs?.target?.clips[key]), [rigs, key])
@@ -129,14 +133,15 @@ export function Viewport({ engine }) {
     () => ({
       ...v,
       compare,
-        span,
+      fixed: !original && v.fixed,
+      span,
       follow,
       key,
       opacity: compare ? v.opacity : 1,
       hidden: s.project.hidden,
       selected: s.mode === 'retarget' ? s.bone : -1,
     }),
-    [v, compare, span, follow, key, s.project.hidden, s.mode, s.bone]
+    [v, compare, span, follow, key, s.project.hidden, s.mode, s.bone, original]
   )
   useLayoutEffect(() => {
     let scene
@@ -174,13 +179,21 @@ export function Viewport({ engine }) {
     const scene = viewer.current
     if (!scene) return
     evaluate.current = play
-    scene.setModels(rigs?.target?.model, rigs?.source?.model)
+    // Keep the current camera until models and display settings belong
+    // to the same selection. The engine retains old rigs while loading.
+    if (loading) return
+    const switching = scene.setModels(rigs?.target?.model, rigs?.source?.model)
     scene.display(options)
     if (!play) return
     const draw = () => scene.update(play(clock().time))
     draw()
+    if (lastBase.current !== original) {
+      // The unmodified FBX bind can be far from the animated root.
+      if (!switching && !follow) scene.fit('current', true)
+      lastBase.current = original
+    }
     return useClock.subscribe(draw)
-  }, [rigs, play, options])
+  }, [rigs, play, options, original, follow, loading])
   const openSide = (left) =>
     view(window.innerWidth <= 965 ? { left, right: !left } : left ? { left: true } : { right: true })
   const activeJobs = s.lib.jobs.filter(pending)
@@ -210,7 +223,7 @@ export function Viewport({ engine }) {
           <i className="dot" />
           <strong>{a?.name || '未选择角色'}</strong>
           <span className="slash">/</span>
-          <span>{s.rest ? '系统参考姿势' : s.mode === 'edit' ? s.file.name : m?.name || '参考姿势'}</span>
+          <span>{original ? '原始姿态' : s.rest ? '初始姿态' : s.mode === 'edit' ? s.file.name : m?.name || '参考姿势'}</span>
         </div>
         <span className="grow" />
         <div className="glass view-choice row">
@@ -267,7 +280,8 @@ export function Viewport({ engine }) {
         <Btn
           title="固定模型水平位置，仅影响显示"
           icon={Crosshair}
-          active={v.fixed}
+          active={options.fixed}
+          disabled={original}
           onClick={() => view({ fixed: !v.fixed })}
         />
       </div>
@@ -314,7 +328,7 @@ export function Viewport({ engine }) {
           读取缓存…
         </div>
       )}
-      {!!waiting && !loading && !fail && (
+      {!!waiting && !loading && !fail && !original && (
         <button
           className="loading glass row"
           onClick={() =>
@@ -333,11 +347,11 @@ export function Viewport({ engine }) {
         </button>
       )}
       <div className="view-bottom">
-        <span>{s.rest ? 'A POSE' : s.mode === 'edit' ? 'SEQUENCE' : 'PREVIEW'}</span>
+        <span>{original ? 'BIND POSE' : s.rest ? 'A POSE' : s.mode === 'edit' ? 'SEQUENCE' : 'PREVIEW'}</span>
         <i />
-        {v.fixed ? '原地显示' : follow ? '镜头跟随' : '根位移'}
+        {original ? '原始朝向' : v.fixed ? '原地显示' : follow ? '镜头跟随' : '根位移'}
         <i />
-        {s.project.tuning[a?.id]?.mode === 'ik' ? 'IK 链修正' : m?.fbx ? 'FBX 自动适配' : '原绑定求解'}
+        {original ? 'FBX 绑定姿态' : s.project.tuning[a?.id]?.mode === 'ik' ? 'IK 链修正' : m?.fbx ? 'FBX 自动适配' : '原绑定求解'}
       </div>
     </main>
   )

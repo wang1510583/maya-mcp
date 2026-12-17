@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import {
   Activity,
+  ImagePlus,
   Send,
   Save,
   FilePlus,
@@ -72,6 +73,8 @@ import { action, original, output, download, bundle, rigFor, exportFBX, sourceNa
 import { duration, length, track, player, validateProject } from './sequence'
 
 import Report from './Report'
+import Purge from './Purge'
+import ActorFiles, { actorDownload } from './ActorFiles'
 import MayaExport from './MayaExport'
 import FBXMap from './FBXMap'
 import StandardView from './StandardView'
@@ -83,7 +86,7 @@ const names = {
   actor: '角色详情',
   motion: '动作详情',
   tasks: '后台任务',
-  import: '导入动作',
+  import: '导入',
   fbxMap: 'FBX 骨骼映射',
   standard: '标准骨架预览',
   projects: '工程管理',
@@ -94,6 +97,7 @@ const names = {
   clear: '清空剪辑',
   track: '移除轨道',
   remove: '移到回收站',
+  purge: '确认永久删除',
   help: '使用帮助',
   replace: '切换工程',
   removeProject: '删除工程',
@@ -131,6 +135,7 @@ export function ContextMenu({ ctx }) {
         ? [
             [ArchiveRestore, '恢复', restore],
             [Info, '详情', edit],
+            [Trash2, '永久删除', () => dialog('purge', { kind: type, items: [x] }), 'danger'],
           ]
         : isM
           ? [
@@ -163,6 +168,9 @@ export function ContextMenu({ ctx }) {
           : [
               [Check, '设为目标角色', () => chooseActor(x.id)],
               [Edit3, '角色详情与命名', edit],
+              ...(x.ready ? [[Download, '下载角色缓存', () => actorDownload(x)]] : []),
+              ...(x.originalFBX ? [[Download, '下载原始 FBX 和贴图', () => actorDownload(x, true)]] : []),
+              [ImagePlus, x.originalFBX ? '补充 FBX 贴图' : '关联原始 FBX', () => dialog('import',{kind:'actor',associate:x})],
               ...(!remote ? [[
                 RefreshCw,
                 '重新载入绑定文件',
@@ -289,6 +297,14 @@ function Confirm({ s }) {
   )
 }
 function Import({ s }) {
+  const actor = s.modal.kind === 'actor'
+  return <>
+    {!s.modal.associate && <Segments items={{motion:'导入动作',actor:'导入角色'}}
+      value={actor?'actor':'motion'} onChange={(kind) => set({modal:{...s.modal,kind}})} />}
+    {actor ? <ActorFiles s={s}/> : <ImportMotion s={s}/>}
+  </>
+}
+function ImportMotion({ s }) {
   const ref = useRef(null)
   const mapped = useRef(null)
   return (
@@ -335,7 +351,7 @@ function Import({ s }) {
   )
 }
 function Register({ s }) {
-  if (s.lib.remote) return <><p>远程动作库使用服务器上的角色缓存。请在装有 Maya 的电脑上生成新角色缓存并同步到服务器。</p><Actions cancel="关闭" /></>
+  if (s.lib.remote) return <ActorFiles s={s}/>
   return (
     <>
       <div className="callout row">
@@ -355,8 +371,19 @@ function Register({ s }) {
   )
 }
 function Actors({ s }) {
+  const archived = s.lib.characters.filter(a => a.archived)
   return (
     <>
+      {archived.length > 0 && (
+        <div className="row">
+          <span className="muted">已移除 {archived.length} 个角色</span>
+          <span className="grow" />
+          <Btn className="danger" icon={Trash2}
+            onClick={() => dialog('purge', { kind: 'actor', items: archived, all: true })}>
+            清空已移除角色
+          </Btn>
+        </div>
+      )}
       <div className="manage-list">
         {s.lib.characters.map((a) => (
           <div className="row" key={a.id}>
@@ -368,12 +395,14 @@ function Actors({ s }) {
               </small>
             </div>
             {a.archived ? (
-              <Btn
-                icon={ArchiveRestore}
-                onClick={() => mutate('actor', { id: a.id, archived: false }, '角色已恢复').catch(warn)}
-              >
-                恢复
-              </Btn>
+              <>
+                <Btn icon={ArchiveRestore}
+                  onClick={() => mutate('actor', { id: a.id, archived: false }, '角色已恢复').catch(warn)}>
+                  恢复
+                </Btn>
+                <Btn className="danger" title={'永久删除 ' + a.name} icon={Trash2}
+                  onClick={() => dialog('purge', { kind: 'actor', items: [a] })} />
+              </>
             ) : (
               <>
                 <Btn icon={Edit3} title="角色详情" onClick={() => dialog('actor', { item: a })} />
@@ -387,7 +416,7 @@ function Actors({ s }) {
           </div>
         ))}
       </div>
-      <Actions ok="添加角色" cancel="关闭" onOk={s.lib.remote ? null : () => dialog('register')} />
+      <Actions ok="添加角色" cancel="关闭" onOk={() => dialog('import',{kind:'actor'})} />
     </>
   )
 }
@@ -444,6 +473,7 @@ function Meta({ s, engine }) {
       ]
     : [
         ['源场景', x.scene],
+        ['初始姿态', x.customPose ? '自定义参考姿态' : x.initialPose==='bind' ? '原始绑定姿态' : x.initialPose==='keep' ? '缓存参考姿态' : '系统 A Pose'],
         ['绑定版本', model?.version || '—'],
         [
           '模型',
@@ -521,6 +551,14 @@ function Meta({ s, engine }) {
           </Btn>
         </div>
       )}
+      {!isM && <><div className="actor-source">
+        {x.originalFBX ? '原始 FBX · '+x.originalFBX+' · '+x.textureCount+' 张贴图' : '动序角色缓存 · 未关联原始 FBX'}
+        {x.missingTextures?.length>0 && <details><summary>缺少 {x.missingTextures.length} 张贴图</summary>{x.missingTextures.join('、')}</details>}
+        </div>
+        <div className="actor-actions">
+          <Btn icon={Download} className="box" disabled={!x.ready} onClick={()=>actorDownload(x)}>下载角色缓存</Btn>
+          <Btn icon={ImagePlus} className="box" onClick={()=>dialog('import',{kind:'actor',associate:x})}>{x.originalFBX?'补充贴图':'关联原始 FBX'}</Btn>
+        </div></>}
       {!isM && x.stale && !s.lib.remote && (
         <p className="warning">
           源场景已变化或不在原位置，仍可使用已有缓存。重新载入已修改的场景后，旧骨骼偏移和模型分件设置会重置。
@@ -531,12 +569,16 @@ function Meta({ s, engine }) {
       )}
       <Actions ok="保存修改" disabled={!name.trim() || !group.trim()} onOk={submit}>
         {x.archived ? (
-          <Btn
-            icon={ArchiveRestore}
-            onClick={() => mutate(type, { id: x.id, archived: false }, '已恢复').then(close).catch(warn)}
-          >
-            恢复
-          </Btn>
+          <>
+            <Btn icon={ArchiveRestore}
+              onClick={() => mutate(type, { id: x.id, archived: false }, '已恢复').then(close).catch(warn)}>
+              恢复
+            </Btn>
+            <Btn className="danger" icon={Trash2}
+              onClick={() => dialog('purge', { kind: type, items: [x] })}>
+              永久删除
+            </Btn>
+          </>
         ) : (
           <Btn icon={Trash2} className="danger" onClick={() => dialog('remove', { item: x, kind: type })}>
             移除
@@ -833,7 +875,7 @@ function Export({ s, engine }) {
       : m
         ? [m]
         : []
-  const [format, select] = useState(edit && !batch ? 'project' : 'source')
+  const [format, select] = useState(s.modal.actorExport ? 'maya' : edit && !batch ? 'project' : 'source')
   const [scope, range] = useState('motion')
   const [fps, rate] = useState([24, 25, 30, 48, 50, 60].includes(frameRate(s)) ? frameRate(s) : 60)
   const [from, start] = useState(0),
@@ -1051,7 +1093,7 @@ function Help({ s }) {
     <>
       <h3>动序 · Motion Studio {s.lib?.version}</h3>
       <p>
-        添加自定义绑定的 Maya 单角色场景，导入
+        点击「导入 → 导入角色」，选择带骨骼和蒙皮的 FBX 与贴图、角色 ZIP 或动序角色缓存。默认适配系统 A Pose。角色库中可对比「原始姿态」和「初始姿态」。导出角色时可选择保留原始 FBX 或导出已保存的静态初始姿态，两者都携带原贴图，不创建控制器。选择「导入动作」可导入
         .rigmotion 或人形骨骼动画 .fbx。单击切换预览，双击加入剪辑，右键管理资产。橙色菱形代表肢体模式切换。
       </p>
       <p>
@@ -1087,6 +1129,7 @@ function Help({ s }) {
   )
 }
 const pages = {
+  purge: Purge,
   report: Report,
   register: Register,
   actors: Actors,

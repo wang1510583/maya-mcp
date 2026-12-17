@@ -283,6 +283,150 @@ class DeliveryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.mix_solve(request)
 
+    def _character_request(self):
+        panel = dict(self.panel, sceneToken="d" * 32, rigs=[], selected="")
+        session = self.queue.heartbeat(panel)["session"]
+        message = dict(session=session, kind="character", start="source",
+                       actor="4" * 20, rig=panel["sceneToken"])
+        actors = Mock()
+        actors.character_info.return_value = dict(
+            name="Hero", filename="Hero.fbx", sha256="5" * 64
+        )
+        actors.original.return_value = b"FBX"
+        actors.texture_files.return_value = []
+        ctx = patch.dict(sys.modules, actor_import=actors)
+        ctx.start()
+        self.addCleanup(ctx.stop)
+        return panel, message, actors
+
+    def test_character_requires_scene_capability_and_matching_token(self):
+        q = self.queue
+        self.assertEqual(q.targets()["sessions"][0]["sceneToken"], "")
+        with self.assertRaises(ValueError):
+            q.deliver(dict(self.job, kind="character", start="source", actor="3" * 20))
+        for value in (None, 42, "d" * 31, "1" * 32):
+            with self.assertRaises(ValueError):
+                q.heartbeat(dict(self.panel, sceneToken=value))
+        panel, req, actors = self._character_request()
+        info = q.targets()["sessions"][0]
+        self.assertEqual(info["sceneToken"], panel["sceneToken"])
+        self.assertEqual(info["rigs"], [])
+        for changed in (dict(actor="a"*24), dict(start="current"), dict(rig="c"*32),
+                        dict(kind="original", motion=self.job["motion"])):
+            with self.assertRaises(ValueError):
+                q.deliver(dict(req, **changed))
+        actors.character_info.assert_not_called()
+        self.assertIsNone(q.heartbeat(panel)["job"])
+
+    def test_receive_character_without_rig(self):
+        q = self.queue
+        panel, req, actors = self._character_request()
+        receipt = q.deliver(req)
+        with self.assertRaises(ValueError):
+            q.deliver(req)
+        job = q.heartbeat(panel)["job"]
+        actors.character_info.assert_called_once_with(req["actor"])
+        self.assertEqual(job, dict(
+            id=receipt["id"], kind="character", start="source", rig=req["rig"],
+            actor=req["actor"], **actors.character_info.return_value
+        ))
+        auth = dict(id=job["id"], client=panel["client"])
+        claim = dict(auth, rig=req["rig"])
+        with self.assertRaises(ValueError):
+            q.character(auth)
+        with self.assertRaises(ValueError):
+            q.claim(dict(auth, rig="a"*32))
+        q.claim(claim)
+        with self.assertRaises(ValueError):
+            q.claim(claim)
+        with self.assertRaises(ValueError):
+            q.character(dict(auth, client="b"*32))
+        actors.original.assert_not_called()
+        result = q.character(dict(auth, actor="7"*20, sha256="1"*64))
+        actors.original.assert_called_once_with(req["actor"], job["sha256"])
+        actors.texture_files.assert_called_once_with(req["actor"], job["sha256"])
+        self.assertEqual(result, dict(data="RkJY", sha256=job["sha256"], textures=[]))
+        q.complete(dict(auth, status="done", message="已导入角色"))
+        with self.assertRaises(ValueError):
+            q.character(auth)
+        self.assertEqual(q.status(job["id"])["status"], "done")
+
+    def test_character_initial_variant_pins_pose_and_original_textures(self):
+        q = self.queue
+        panel, req, actors = self._character_request()
+        info = dict(name="Hero · 初始姿态", filename="Hero_初始姿态.fbx",
+                    pose="initial", sourceHash="5" * 64, sha256="6" * 64)
+        actors.actor_files.initial_info.return_value = info
+        actors.actor_files.initial_data.return_value = b"POSE"
+        for bad in ("", None, "base", True):
+            with self.assertRaises(ValueError):
+                q.deliver(dict(req, pose=bad))
+        actors.actor_files.initial_info.assert_not_called()
+        q.deliver(dict(req, pose="initial"))
+        job = q.heartbeat(panel)["job"]
+        actors.actor_files.initial_info.assert_called_once_with(req["actor"])
+        self.assertEqual(job["sha256"], info["sha256"])
+        auth = dict(id=job["id"], client=panel["client"])
+        q.claim(dict(auth, rig=req["rig"]))
+        result = q.character(dict(auth, pose="original"))
+        actors.actor_files.initial_data.assert_called_once_with(
+            req["actor"], info["sourceHash"], info["sha256"])
+        actors.texture_files.assert_called_once_with(req["actor"], info["sourceHash"])
+        actors.original.assert_not_called()
+        self.assertEqual(result, dict(data="UE9TRQ==", sha256=job["sha256"], textures=[]))
+
+    def test_character_texture_files(self):
+        q = self.queue
+        panel, req, actors = self._character_request()
+        receipt = q.deliver(req)
+        claim = dict(id=receipt["id"], client=panel["client"], rig=req["rig"])
+        q.claim(claim)
+        textures = [dict(name="coat.png", data="MTA=", sha256="1"*64)]
+        actors.texture_files.return_value = textures
+        self.assertEqual(q.character(claim)["textures"], textures)
+        actors.texture_files.assert_called_once_with(req["actor"], "5"*64)
+
+    def test_character_old_scene_cannot_deliver_or_read(self):
+        q = self.queue
+        panel, req, actors = self._character_request()
+        job = q.deliver(req)
+        switched = dict(panel, sceneToken="9"*32)
+        new = q.heartbeat(switched)
+        self.assertNotEqual(req["session"], new["session"])
+        self.assertIsNone(new["job"])
+        self.assertEqual(q.status(job["id"])["status"], "failed")
+        with self.assertRaises(ValueError):
+            q.deliver(req)
+        req.update(session=new["session"], rig=switched["sceneToken"])
+        job = q.deliver(req)
+        claim = dict(client=panel["client"], id=job["id"], rig=req["rig"])
+        q.claim(claim)
+
+        def switched_during_read(*args):
+            self.assertIsNone(q.heartbeat(panel)["job"])
+            return b"FBX"
+
+        actors.original.side_effect = switched_during_read
+        with self.assertRaises(ValueError):
+            q.character(claim)
+        self.assertEqual(q.status(job["id"])["status"], "failed")
+
+    def test_character_timeout_and_non_character_job(self):
+        q = self.queue
+        claim = self.enqueue()
+        q.claim(claim)
+        with self.assertRaises(ValueError):
+            q.character(claim)
+        panel, req, actors = self._character_request()
+        job = q.deliver(req)
+        claim = dict(client=panel["client"], id=job["id"], rig=req["rig"])
+        q.claim(claim)
+        self.now += delivery.RUN_TTL
+        with self.assertRaises(ValueError):
+            q.character(claim)
+        actors.original.assert_not_called()
+        self.assertEqual(q.status(job["id"])["status"], "failed")
+
     def test_routes_and_origin_guard_without_opening_a_port(self):
         handler = server.Handler.__new__(server.Handler)
         handler.server = Mock(server_port=8001, home_access=None)

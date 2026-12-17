@@ -1,5 +1,5 @@
 {
-  "core_version": "1.34.0",
+  "core_version": "1.35.0",
   "assistant_version": "1.0.10",
   "files": [
     {
@@ -46,9 +46,9 @@
     },
     {
       "path": "README.md",
-      "bytes": 9370,
-      "sha256": "780a8df6f0c5825e69027c7963038e2227247f53a3bbb122f23f6474658a58aa",
-      "git_blob": "b4efeea8f6a8cc3216b1d556121c98668d7adcb5"
+      "bytes": 9873,
+      "sha256": "b8b11a122dd0dcb8d67b3545946a4bd14532c7ad66fb1f986aaea39d4f353a28",
+      "git_blob": "82ce5175fbae6ec833acf4265e69ad27ad87e539"
     },
     {
       "path": "SHA256SUMS.txt",
@@ -2452,9 +2452,9 @@
     },
     {
       "path": "自定义人物绑定插件/manifest.json",
-      "bytes": 40104,
-      "sha256": "37d0acd1f49faa690ca3192a67eecf16b0375f38166684fee5ff364b9d7abcb5",
-      "git_blob": "d417dfc926bec04cb3714593a14b0a6665bbe6f8"
+      "bytes": 45037,
+      "sha256": "13650f762b6982ef35b56b62eaa109bbb72316886dcf75c300e4dbd832bc202b",
+      "git_blob": "f0a410d77f17bba0f34b37dfaab8d715705447b1"
     },
     {
       "path": "自定义人物绑定插件/max_mcp/__init__.py",
@@ -2836,15 +2836,15 @@
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/README.md",
-      "bytes": 93938,
-      "sha256": "b181c9dd87629c94be4bd38ec9823826ca256d00a4fd5f5276e7f31b2aed7591",
-      "git_blob": "10c7ec01d4a657b30bb4ca3242b0fb1c09d78c6b"
+      "bytes": 93599,
+      "sha256": "ddb32b0c409b33aa4f87ec4879174acc538ef2fdc2b27e787ccf92804b6286bd",
+      "git_blob": "f08f5a6584d25b679f6eba9500ce28989612c7ad"
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/__init__.py",
-      "bytes": 1319,
-      "sha256": "c7f7fc89af46f5b440a9af5259592c5f53fc99fc3191c4858cbb97db1188d46f",
-      "git_blob": "eb0224ada4a671c25e0dbb79ffe8d19ae94a1dac"
+      "bytes": 1295,
+      "sha256": "d4c7803a2bbc7ec2d51f2fead18f8b99abea6bebf1dd896c7382ca3e09157294",
+      "git_blob": "3622e313aa55a64e5562538547677accccf97ebd"
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/attachments.py",
@@ -3015,6 +3015,12 @@
       "git_blob": "9c7a8203dd79583a6d633c8829e17b0db5883c8b"
     },
     {
+      "path": "自定义人物绑定插件/maya_agent/rigs/integrated/studio_character.py",
+      "bytes": 7058,
+      "sha256": "24398ecbac4c15f4670af2447120572a84ec4e9dac3296a46be858844e39d90d",
+      "git_blob": "e9f2fa79845d34e5e9d5906e5d39f4244223ec88"
+    },
+    {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/studio_client.py",
       "bytes": 8390,
       "sha256": "fe92f9e39c42a8197817e6408255876c81599b78cc8518ca7ec1b6b12d2504df",
@@ -3034,15 +3040,15 @@
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/studio_transfer.py",
-      "bytes": 5602,
-      "sha256": "acc0e5fe6e8108fe82c9aecd00e66eb9124eef1630860959a2efe206cbef4c4e",
-      "git_blob": "726d43e199318074e73917e620b98085e241209a"
+      "bytes": 6935,
+      "sha256": "d1eff4de9ffab4252e96c4e1488dda07e09974f7a95f9b113deae351f8fc1652",
+      "git_blob": "08c2d43d821528982f11cd99bd5cefdf8f56e39f"
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/studio_ui.py",
-      "bytes": 31530,
-      "sha256": "bcf83d01f82b5b0410819cdaa6adab0085b470b59a11242f3d6d1461335d360e",
-      "git_blob": "d27b959dc57571df83861c5ef685ef418f0a74e5"
+      "bytes": 31625,
+      "sha256": "acfc6288d039772a1c1b51f5cd066d6217b24d8e4a41746e943d133eed5feef6",
+      "git_blob": "f9e7c545c54d18d5eb845829c4077b32560ef219"
     },
     {
       "path": "自定义人物绑定插件/maya_agent/rigs/integrated/ui.py",
@@ -3310,9 +3316,45 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/README.md",
-      "bytes": 23121,
-      "sha256": "59b0a0f4898460e8c66aa5b435e88041d964c30a5b8f976b8f9130b7f18e7c53",
-      "git_blob": "ccc0621a4bb2d984d7ef587e6b30e62fdab5b3ad"
+      "bytes": 24426,
+      "sha256": "197b9402071134382a7eb47936bfb73fc247f900c4f9aeb3e5ad1eff0349feba",
+      "git_blob": "459b16f36050514c76a882236b9f1c70e7c1d588"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/actor_cache.py",
+      "bytes": 15664,
+      "sha256": "e72bccabe887d2a44520b84382e55455a31d152ca7dae1eea4487e97badcc839",
+      "git_blob": "3730436d77cb243932dfa134d2a68836d7256592"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/actor_files.py",
+      "bytes": 5839,
+      "sha256": "48cd314d57a7fc58aa89137d09ac376dbfd7535fbd6d059920da774cb0b449bc",
+      "git_blob": "33139f767bcd7bcfc1b08ca049d5b98594c9da98"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/actor_import.py",
+      "bytes": 18175,
+      "sha256": "2988308b4ebbd74f2bd1d5247309cb946d7f4b5c1ca0cfaee4f6f02d25a9528c",
+      "git_blob": "c0796f4e06211af577effa99ba780d85121acafd"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/actor_preview.py",
+      "bytes": 10550,
+      "sha256": "ba4a99e5b5293fa62fa19bfd9dec74f0bbd05008c5eb219697b9872f5112a891",
+      "git_blob": "e177d447f65d21b2e6e36e39267dc53a292a2ee1"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/actor_stance.py",
+      "bytes": 10814,
+      "sha256": "bfbcb4319eddd97a05cc1a0bedf672b52ccc06c79aaf81d13deabd6afecd785f",
+      "git_blob": "266fa6b772754fd960ffdc76cb7fde874139a479"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/asset_trash.py",
+      "bytes": 7114,
+      "sha256": "cef0c1969acae0406b52811e1c6ca30fa5e06db97d4de14fb9e0754d14fefce1",
+      "git_blob": "e912065fae2b07b39990cd1cef86e9cfb4190846"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/dist/assets/browser-BwYmFeSR.js",
@@ -3321,16 +3363,16 @@
       "git_blob": "0fbca25157cb812cd1a0978a30e1405fd82e2beb"
     },
     {
-      "path": "自定义人物绑定插件/motion_studio/dist/assets/index-C5JuTQLE.js",
-      "bytes": 370321,
-      "sha256": "b66d935147f2f848260b434736550b53d7b989d45b479d0642d4e7207e702a35",
-      "git_blob": "112dee19fd2bbc70c7eceadc44a67d65dca2ca4d"
+      "path": "自定义人物绑定插件/motion_studio/dist/assets/index-BR0OTCP1.css",
+      "bytes": 50097,
+      "sha256": "c99f20dd65f2b7d65a83305b5369feecfee9fb9f63f646699fc5eb7b7080ab97",
+      "git_blob": "92c8b44b7527a8d2813f56d484e8617acd50108a"
     },
     {
-      "path": "自定义人物绑定插件/motion_studio/dist/assets/index-DK-rfn3f.css",
-      "bytes": 47231,
-      "sha256": "fe5f975d6ceb19f468a7a17a6d6d3ad452f91b4c066570ce2d4b161ad4eb5ce1",
-      "git_blob": "c894ec13a3fdb36887a2fa0d4c2e883c9c8e03c9"
+      "path": "自定义人物绑定插件/motion_studio/dist/assets/index-DaT6znRP.js",
+      "bytes": 391539,
+      "sha256": "15c92a6911c39fb3e0a0eb69002b98192d22ed48d1657cc9c46a896585f4b0a2",
+      "git_blob": "46d96ab772d8a77565419d40de403897c142eaf6"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/dist/assets/react-Cgg2GOmP.js",
@@ -3339,16 +3381,16 @@
       "git_blob": "074916d62e820d44a9ec6be10c174a33baacd2db"
     },
     {
-      "path": "自定义人物绑定插件/motion_studio/dist/assets/three-BhPGgN9-.js",
+      "path": "自定义人物绑定插件/motion_studio/dist/assets/three-T1jAj4Sy.js",
       "bytes": 523160,
-      "sha256": "0a23ceee3f3c45d7bcd46b022ad6773a5b053373bc57f417a7406be2b61a0df9",
-      "git_blob": "e16fdf84e1341f9164822339a6b7705d9a329a55"
+      "sha256": "b82ec049e4578e10ca5e6482b2388f628ad833231f3d8cf929409faccbe09a27",
+      "git_blob": "631ff50629c5279dc6529a2010913321ed58614c"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/dist/index.html",
       "bytes": 714,
-      "sha256": "764ec7e09b418f29de0664d536cd6f809ed5997dfcb79e3d4842f65a1f70f065",
-      "git_blob": "b7704c2161a2bc2b9101449d0b87dc6290b3974f"
+      "sha256": "67c58a5ac8496755898298759acc42b237b960d1d2ae34dd2edd3eb4c39e9658",
+      "git_blob": "1b274f589cbd27137eebc85bda515aa153b5ba8b"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/dist/mark.svg",
@@ -3369,6 +3411,12 @@
       "git_blob": "525061825acca47c0b312e08c83ed7c03d20ffb8"
     },
     {
+      "path": "自定义人物绑定插件/motion_studio/fbx_edit.py",
+      "bytes": 14442,
+      "sha256": "c74c180c3816ae4d4a770fdbc6f14849c24b83af93fb9fd23b26a9929ca0c7c0",
+      "git_blob": "19ec4f86cf4348e4cbaff267b366d4d4f2039597"
+    },
+    {
       "path": "自定义人物绑定插件/motion_studio/fbx_interpolation.py",
       "bytes": 4178,
       "sha256": "85aebb4f2256d20fbfbfcdb2ef263b3b23ad3cdd0d3deee7e76747708422170b",
@@ -3382,21 +3430,39 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/fbx_motion.py",
-      "bytes": 39670,
-      "sha256": "2932561478f1ee90ff3419ec3eea793a1791cbbb976563c9416d4555e75478a9",
-      "git_blob": "8a814a6e5c275eb0877faa93e799fb83426ecd91"
+      "bytes": 40018,
+      "sha256": "32e0850ca3fcad8e66b7412da649755b2cbda307d7bd2416c9aa9ed515441c23",
+      "git_blob": "6c5f90bee0486a011e28d8ae061211bf25b4d2f8"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/fbx_pose_export.py",
+      "bytes": 5541,
+      "sha256": "0af71f64c8a3145b4d395500634f1886a08e480d429e168c514a21173fb4736b",
+      "git_blob": "849622d7952608e995b263e520447c8c8903429f"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/fbx_retarget.py",
-      "bytes": 32729,
-      "sha256": "bc6ffea219d882ea20637b3944884cb185026cc567b2af776597851b025ca568",
-      "git_blob": "81ba3452789707ad1eee8324f2714cb1aa2343f6"
+      "bytes": 33187,
+      "sha256": "f0abc9cdbfb11d93fb4602c7aa0fb5812f6e65a3116384e17942c9a089819aeb",
+      "git_blob": "a57e86144e875e24a31fc39f1918ced0572c301e"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/fbx_scale.py",
+      "bytes": 3588,
+      "sha256": "131bdbb9addcd9f746d3b7fb5f0acf4655f503854f2839c53bb2403157a903b8",
+      "git_blob": "a769fb85defc9118a48a8e64c2446e733f36e207"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/fbx_skeleton.py",
       "bytes": 37425,
       "sha256": "306c7fa91874c96ed8046cda500ddce6090a14528e62f948ae52e7c6f133b716",
       "git_blob": "b8cefc225d776527428af30f6ffc848098253e6f"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/fbx_skin.py",
+      "bytes": 14578,
+      "sha256": "edd700395859b559314eea7f0d51f7dd6004a932deccefc595efc4b27fe18a6f",
+      "git_blob": "3b1f06c11a24178eda0170904d77e0b69b140a41"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/home_access.py",
@@ -3436,9 +3502,9 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/maya_delivery.py",
-      "bytes": 12329,
-      "sha256": "646a56c519cd357a549288839716d9882171a5aa7374eff05b9792f00483e19b",
-      "git_blob": "27bb206dc9a1bddc2228cd97d9ac407ea5b8358b"
+      "bytes": 15012,
+      "sha256": "8c399b337f0966d8222c16f95de510f9bec3a1d9ab80edf5bf7596bcb7fb8d51",
+      "git_blob": "126c44b0fd57ff615bc556e98455754458c91a53"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/maya_mix.py",
@@ -3449,14 +3515,14 @@
     {
       "path": "自定义人物绑定插件/motion_studio/package-lock.json",
       "bytes": 63519,
-      "sha256": "a09c40a94b125fc73bfea4d0b2f403ea4d4724f45323793f3229ffa9f48481d1",
-      "git_blob": "b81b8b850657c986a4f0f776dc2a45dc095a9c0f"
+      "sha256": "5a982a8450fb9129a7f1db509f5fd21cb82d9739f283805ebffb2307f90700bb",
+      "git_blob": "954921f7eab4363dba2322c0de8b2d73ba264dd8"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/package.json",
       "bytes": 649,
-      "sha256": "1b97d2e2839a778668e02c442f30c59ba159698f7a0fea670456d08bbe229928",
-      "git_blob": "1e8b6e6232dd4b5dc342e473a45877d1d819f2af"
+      "sha256": "452b609ab7916e8293534a9bff3becc78df4f81355f978640cd5f42040de1157",
+      "git_blob": "c08113001529d372363480aef288c586ebc7ad13"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/public/mark.svg",
@@ -3466,15 +3532,21 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/requirements.txt",
-      "bytes": 107,
-      "sha256": "595a9bb2b9f87afe8acd2d3fe78f85fd9bd3e5cf7b695229730c83434bb31997",
-      "git_blob": "aa4be064f5abe0ec10e1fa9d3f20f9b21caca272"
+      "bytes": 101,
+      "sha256": "ba17d1dcba498324023d8d2ef0a4ed44c7b32e1883703a4823e5daa9694a1e18",
+      "git_blob": "214e8006eaa9299592674e13f272a0cad1a89808"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/server.py",
-      "bytes": 16742,
-      "sha256": "9143c957d93d09fea55220c2310c3dcb705c23b395b3f26aa3aaab8e00eef0f6",
-      "git_blob": "899bfa2c03820fd4d73edf2aa705c7c07acb5451"
+      "bytes": 18133,
+      "sha256": "dd9616db7706e2071fe73c3f1f8932dd45e5a3b46845d6433830342eff04ece0",
+      "git_blob": "1b1884ecdfefb399388ec062567ea48b920f51ab"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/src/ActorFiles.jsx",
+      "bytes": 8413,
+      "sha256": "07f2b7262b800241efab9801fad9fb28462cef9d6c5f03a10619b3335bfbb9eb",
+      "git_blob": "50480ab4a9c99b598c75409c071c5b056a6ce3cb"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/Common.jsx",
@@ -3484,39 +3556,45 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/Dialogs.jsx",
-      "bytes": 39968,
-      "sha256": "a4ed05907775b51c2c551d9474360d6cc41fb1f68de21d59f5c995205456c271",
-      "git_blob": "c26367b88ab8ad624766241b7b65511bb19cec61"
+      "bytes": 42774,
+      "sha256": "839b22bb1243fac3109b45f1ed25346ede0ce123caa5928cd7235ad9edf2d7e3",
+      "git_blob": "77612cf05bbd3897f0ab2e0092837945b33ae7bd"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/FBXMap.jsx",
-      "bytes": 23774,
-      "sha256": "724c57380e2e5c974b01f47ccfdeffcb92d28db9d9677d49d5019a1fb2a773f2",
-      "git_blob": "4d2cee90549364fc04b3214ad98f53fba8b8ef9c"
+      "bytes": 24101,
+      "sha256": "4451fbfb4201d2c5c794306829b3cf94f6f0b8ed9241802ccd19cafdd4692b19",
+      "git_blob": "4c91186b9c9a99c37abfdc88acad9f83191dd864"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/Library.jsx",
-      "bytes": 17824,
-      "sha256": "2b9b0870a7ec5088bd34daedfa9ff14351c6445231e132656a4d3d176be060df",
-      "git_blob": "7c97debf6db02957e876f50942d8752bc5325d55"
+      "bytes": 19177,
+      "sha256": "0293ea809f37539939fd6aae616ae995f9e0cc99598314e942fb3ed992a08377",
+      "git_blob": "02a1d9b1f37d9a511fd9ebb696538b24ac61531d"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/MayaExport.jsx",
-      "bytes": 8285,
-      "sha256": "07dafdd5f28183d76c874deb5cf9819cf8835676a2ec339e885f8e93d256202f",
-      "git_blob": "88df2c2cfc4cab446e7015ffdc5bc4aaf9a5f179"
+      "bytes": 11664,
+      "sha256": "3960b612c1ff69c0807bff1ed2ef4cc6137b74f065e5c195dbec8eae01b20b69",
+      "git_blob": "f382c3a3f3285abd384cab0c9a5ab43f2f86ebbd"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/src/Purge.jsx",
+      "bytes": 3342,
+      "sha256": "d785de208506ddb066ff01951aadf41cb38500134a5971faeff665b2c9128ab3",
+      "git_blob": "91cd9233c7a739574cbb9b7bde4300820a730bee"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/Report.jsx",
-      "bytes": 8362,
-      "sha256": "02b4e70396b7d9508f0ac76b27168ba4ea894a10e91b875a9a3d017943c505c5",
-      "git_blob": "7eafeb43ca39429ceec66e89b667626ca717867e"
+      "bytes": 8493,
+      "sha256": "8eeffa3c65b33921569d7a2318c51917c875c84867f4dc7144fe5f76e51ffa55",
+      "git_blob": "31f72daa1dc8696eba92662e136343f63898f8df"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/Retarget.jsx",
-      "bytes": 18155,
-      "sha256": "eb64e31b6718ef0e656aca2b31588a7cda86c6c0f04f90e9a2939a04da29ab7f",
-      "git_blob": "20b30d48a69c508c1a1d6d08cac9e16339c706d9"
+      "bytes": 19968,
+      "sha256": "e42f1cd6f86734db30b0ac1e200e78718a8e2cd41746a29c6c729bbde8b5f925",
+      "git_blob": "0259dd13d27602d2f99180d15a686f903b075acf"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/SourceSkeleton.jsx",
@@ -3538,15 +3616,21 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/Viewport.jsx",
-      "bytes": 11921,
-      "sha256": "9c32ebedf8d5f357984d5c7dd4a432cea0bdd883c0adad09a8ae215ddb13123f",
-      "git_blob": "bf9b49a0a336ec00c54e136808fd23fa954fdab4"
+      "bytes": 12685,
+      "sha256": "043ce578b28c247ca3c6abc610d3b515af47c7bdec3566939df621c21fce7703",
+      "git_blob": "8d8bff12d3d671d9ee44cc8b5d47ce3010a6831a"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/src/actor-import.css",
+      "bytes": 1575,
+      "sha256": "9e735d86c7a68847f741f2412c7d8873132c8926e939106e5458010d3a11b1b3",
+      "git_blob": "11c5db19715fbd08e1760c353f0574bebcf54f3b"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/api.js",
-      "bytes": 6690,
-      "sha256": "c35af03d758bb59587a74a25225415c4228147c4c129e0d4d51689bf2eaa6284",
-      "git_blob": "8d64e84e2a6e944bb18b4b18221b02190e98921a"
+      "bytes": 6852,
+      "sha256": "721859bf1469d5dbc68763e4cd8050308671354fcfd8130d66e12502e27adc65",
+      "git_blob": "c7294a98ace180b5111bba60399ae445bbe1408f"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/exportTangents.js",
@@ -3568,9 +3652,9 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/main.jsx",
-      "bytes": 9392,
-      "sha256": "570d342a3583028a903d7e49ec55eb9649e580df629d2a8f7b63d529909921b6",
-      "git_blob": "37ad44512709fdddf2659765b9022b578c002b7a"
+      "bytes": 10137,
+      "sha256": "2d841c00c2556f2fe726ce62dec3c4c1532c4e54d3330ece12b95348813c96c8",
+      "git_blob": "eaa68799ce9af0edb67bf9a0ab4b9bbd7da09993"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/mayaMix.js",
@@ -3585,16 +3669,22 @@
       "git_blob": "9167d14540a9cd839269615eb614d12544dcaef2"
     },
     {
+      "path": "自定义人物绑定插件/motion_studio/src/purge.css",
+      "bytes": 590,
+      "sha256": "8d0a1eac542aa78aed49480ad372c91712164e719d5e46a6542847b9e92d7406",
+      "git_blob": "5eff91b5e1f1c7a1be64bcf88eab93c17f9fd93e"
+    },
+    {
       "path": "自定义人物绑定插件/motion_studio/src/render.js",
-      "bytes": 20186,
-      "sha256": "3b6b21db115d5483fccf41ca96cb03d9c03c8982b691639f11fc869229c58545",
-      "git_blob": "8979bc2fccf718dbe88e91025eea40a2b57f6146"
+      "bytes": 25292,
+      "sha256": "1060f63818fd12f40f04fe70edb7047fb927e324802092c114e2eb241e873a6c",
+      "git_blob": "d8af51c37f6540033c7db83a3259efc614712d98"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/sequence.js",
-      "bytes": 12917,
-      "sha256": "529f13a9ad73b41af302d79582a5df6000e18ffcf537a7eb72557d506403ac7f",
-      "git_blob": "4610d13af1efc63fbceb173175ad84d14139e537"
+      "bytes": 13174,
+      "sha256": "80cedab9097fd3c09945e5e7f337d5fb5b606fe9b5f7e359154af01bc00ecbfb",
+      "git_blob": "5e1078c735aa57584839edcb750f708e87decac8"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/standard.css",
@@ -3610,15 +3700,15 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/studio.js",
-      "bytes": 18386,
-      "sha256": "3c8ec85a47d3605b2d0ee1ef8159499e7e1b4138624624de90ec799f38be526d",
-      "git_blob": "cab8ebabd46d5fa52fd0f05df5853d1059e55224"
+      "bytes": 20403,
+      "sha256": "574a9c38f197208a52aab11e9b2542d15de27381864a41fab3e71dba315c44fe",
+      "git_blob": "61303b8ab38746b56a7f816c2e26df8ab55c1133"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/src/style.css",
-      "bytes": 47109,
-      "sha256": "e3addbcee43e59153df1ba364f0ff6dd57ffb65995f8ae0e414bb8381ff41885",
-      "git_blob": "a5445109c430f9b76ea99fa0f5500e7da5b1dbfb"
+      "bytes": 48355,
+      "sha256": "26a57261c1724763bd194cbe2d5d4947e11be3d3aa3764d2b7ede0d28944f9e7",
+      "git_blob": "15471ba6247e271184ba7c7360fdc56f7bbb9d48"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/standard_motion.py",
@@ -3631,6 +3721,18 @@
       "bytes": 4511,
       "sha256": "b56a6a468f3767cc9722ae1b3be591a220295d53adfa636117d1b65b2b189016",
       "git_blob": "e3f371d1382cdf92c6a47dcd08c11ecbc315f162"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/actorSelection.test.mjs",
+      "bytes": 2265,
+      "sha256": "745e909e33b3b9a6c497ddb03d731fe6d7448881b384828a3c6251e5fa1e65b1",
+      "git_blob": "388e5a5748cc7cec14851efbe1a14ccbd4010134"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/characterRender.test.mjs",
+      "bytes": 2799,
+      "sha256": "de56204652ea83b2155f94d383837cb4db4793cb7916eaaddb5839afc03242f4",
+      "git_blob": "1461d08815aac578e2444a5cb31f9d64b8ef8624"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tests/expected.mjs",
@@ -3664,9 +3766,9 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tests/motion.test.mjs",
-      "bytes": 19551,
-      "sha256": "1c219e9443879d43daec23e947a69f2be7aa3a78ac686bce5bf51e60eed3d910",
-      "git_blob": "78d9e1cfc2da71ec2b7353a94e8b81701c7b4d1b"
+      "bytes": 20450,
+      "sha256": "129dfb3ba213d20a89abe99b5d797f5f6441c45a4cdfa3170d34d0137ed96582",
+      "git_blob": "b5f4c78c01f9029054509c898b1fbeaa353282fe"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tests/partial_native.py",
@@ -3685,6 +3787,30 @@
       "bytes": 1858,
       "sha256": "1a33a5916098bb85db176b45261dcd6368d71a9f68fe9de17cf67064936eebf8",
       "git_blob": "29188c5e75d88c8c50b86463cc789c4715fdf346"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/test_actor_cache.py",
+      "bytes": 4776,
+      "sha256": "318a396a71295191142bc7f9175ac722a5305c572ae8a0d6691fab77c0fe8e3f",
+      "git_blob": "d96dbd757650ef1a64c64e6a7ceae6f2c0c3e995"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/test_actor_preview.py",
+      "bytes": 5367,
+      "sha256": "adc921dee6e7728d65a7467eafe6ac6c076d6df6dd8876f276dfc6605d69c9c4",
+      "git_blob": "c5c60a882fc16ef7080dc9fea4ae05fc27fb1b93"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/test_actor_stance.py",
+      "bytes": 5002,
+      "sha256": "e5be0db39bc42061b194ecd5bf3f09efe98cdb2bb2c92f697ee7a19b8c386121",
+      "git_blob": "2348455630d22b13d96ca286722072f959773252"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/test_body_compensation.py",
+      "bytes": 5637,
+      "sha256": "50cc920580a66dba5a8ae2d9215109419dc3ed03dccbe82b60351c16cc643765",
+      "git_blob": "a3c00361c83a85267ae91ba5e6f59d4e07655fbc"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tests/test_catalog.py",
@@ -3709,6 +3835,24 @@
       "bytes": 5013,
       "sha256": "08a733c1d4badab868ba25812b674560d2542186f71ca772797f18d0739186da",
       "git_blob": "ad2368f8fdde544f7515156f7cca153896c213d4"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/test_fbx_edit.py",
+      "bytes": 6105,
+      "sha256": "4a1f905640cbb23645566a9bb85a6dacbe814584f71c5506c804e5dd89a015e4",
+      "git_blob": "04a938d9fb2c663d84f6a9e0a55e71d8fedd9874"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/test_fbx_pose_export.py",
+      "bytes": 6848,
+      "sha256": "eb24a3b71f74e35b0f465dec4cc6cdfeab679fefc8d3b66d7d7e441be5fcf287",
+      "git_blob": "e824995e291dfb2708037a8c245e440a5be1ef0d"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/test_fbx_scale.py",
+      "bytes": 6425,
+      "sha256": "a517687c639dda94d110a036d43eb45981351b19990c96849039c0ff91d7b2c9",
+      "git_blob": "52619a739b95d194d2b0b45e4396641f4eb16e44"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tests/test_home_access.py",
@@ -3736,15 +3880,27 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tests/test_maya_delivery.py",
-      "bytes": 14235,
-      "sha256": "35325b960cd95ce3fdbf741670ee08b7d3d5ecca4d1d75a1dde67205efd90caf",
-      "git_blob": "b7540d64d3836eef81cf214c430f88049492b74f"
+      "bytes": 21046,
+      "sha256": "08257a6d9eaaf5ad65c479e8ca1b2af07c4af4015a580a967c6c01ed89680197",
+      "git_blob": "c827578d31c0be6656facb6c1aa6cfe137d79c3d"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tests/test_maya_mix.py",
       "bytes": 5412,
       "sha256": "70857e68be70213a13c532148ccbd519bed43a753e260868a75870eb55d545a7",
       "git_blob": "79cb8f3288b5b73d32d3fd7bd1cc129f15e928fa"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/test_skin_parts.py",
+      "bytes": 2528,
+      "sha256": "a510ea52be59e34086926871375066fd0ea97d943b79b1198682a2fa58778b88",
+      "git_blob": "80b293581b62a9213096055122157b6295c30ece"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tests/test_trash.py",
+      "bytes": 10382,
+      "sha256": "005867d8b6b19db2c95feb15935bb18eba42863ff81b4d402e235c5778d33e36",
+      "git_blob": "07e392b94eb181fb38b1907f230d036d1807461a"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tests/verify_fbx.py",
@@ -3759,6 +3915,12 @@
       "git_blob": "65112d2afcfc5763e621e39459b0304b073248e5"
     },
     {
+      "path": "自定义人物绑定插件/motion_studio/tests/viewportCamera.test.mjs",
+      "bytes": 4179,
+      "sha256": "71e78c539f44f3b600c9fba3ee956b2a8b20878ecf334e01a5811062b3383617",
+      "git_blob": "d955ed89c23e156599dad090a1a6fc4a6229428a"
+    },
+    {
       "path": "自定义人物绑定插件/motion_studio/tests/web.mjs",
       "bytes": 16476,
       "sha256": "66de5c4f42dfc51fc52c1990feec5374daeafc9bcd52e145033af82fbac1bc9d",
@@ -3766,9 +3928,9 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tools/build_fbx_reader.py",
-      "bytes": 2676,
-      "sha256": "809e3ff3ffb9e60752faf562f5ee6013149cedf59af93ca766be7d7d6471dc7f",
-      "git_blob": "a4eda4cb252271980b1e85282ff200b5299fd800"
+      "bytes": 2684,
+      "sha256": "1e77d745c8774278ba4eebdba9f3bfcbdfda832a53ee225b39ae298868f62e36",
+      "git_blob": "266c63a7869c02c01e28e41ed8351cdca5ce7760"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tools/curve_fit.py",
@@ -3787,6 +3949,18 @@
       "bytes": 574976,
       "sha256": "7677fb2aead81bef381d9d295c5e14dbebc22436c88140594e73d1e362f5de50",
       "git_blob": "1e94f02215c672c8114d48e14cdf04f63bdc83c3"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tools/fbx_skin_reader.cpp",
+      "bytes": 14533,
+      "sha256": "ab1525a9d819d9e83e9be5bd7babb3beb6137522cd60b56bb083b0a1cea173fb",
+      "git_blob": "666278f284b4b9e03f474ed65a5c37eb2af36fe5"
+    },
+    {
+      "path": "自定义人物绑定插件/motion_studio/tools/fbx_skin_reader.exe",
+      "bytes": 543744,
+      "sha256": "bcae6514c1250b8b803fb867609e7f85f1fbd77a3044e57c54ec541f741508c3",
+      "git_blob": "35efbba9d50d2bddfdd39bd3fd718cd4fe0d8b55"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/tools/native_cache.py",
@@ -3814,9 +3988,9 @@
     },
     {
       "path": "自定义人物绑定插件/motion_studio/worker.py",
-      "bytes": 16201,
-      "sha256": "6438c5678ac44e677801b1615c8b18cd3ceeb182c9ce90efc1fba674ca70bb29",
-      "git_blob": "06eca72933f07fd7407e3792cda86d2edc5c6551"
+      "bytes": 18126,
+      "sha256": "60668a2fe8f3b2b6959567fb8f0dd4c2621591b233b102cb6b4e4b093ef74df5",
+      "git_blob": "f744a92f2fa022f8a5d86da5fdb1d54b91c7828e"
     },
     {
       "path": "自定义人物绑定插件/motion_studio/停止动作库.cmd",
@@ -3832,15 +4006,15 @@
     },
     {
       "path": "自定义人物绑定插件/使用说明.md",
-      "bytes": 18866,
-      "sha256": "4f3dda5ac39a87ddb0753e4c34f4c6789ecafe3737c3dcdd6c77af847aced1c8",
-      "git_blob": "3e391250c0bf6ecb0f72990572c3658067b7655d"
+      "bytes": 18930,
+      "sha256": "563cf40ab3ef17c5d08dcffcb8f4392adac4412cfa9cbc3b482ed8b92f5b6872",
+      "git_blob": "44641b126d071f51320867a3123f15eeb46a9b08"
     },
     {
       "path": "自定义人物绑定插件/动序使用说明.md",
-      "bytes": 8887,
-      "sha256": "22407eee936fcaa6bcdd2a40f6fc0b37eb9e797e5f588864f4bbd0faff2c2a10",
-      "git_blob": "b976b6ed85ab72211d3bed6b462fa093812821f1"
+      "bytes": 13462,
+      "sha256": "36ccff06c0ef93e3d77e6f9025c5c67d2fd2c8309b59f2d73d84be21d1ef9911",
+      "git_blob": "12d858d560bc5df5ce73b5f022c8c153482a3071"
     },
     {
       "path": "自定义人物绑定插件/启动家庭动作库.sh",
@@ -3856,9 +4030,9 @@
     },
     {
       "path": "自定义人物绑定插件/家庭服务器使用说明.md",
-      "bytes": 4331,
-      "sha256": "7428633a1720d503dcd07b61dd6fcf778da2ec6c322746cdc782ff6919f65aab",
-      "git_blob": "dda6f124cdbc1155e49e2077571df3e833540966"
+      "bytes": 5216,
+      "sha256": "c1bbbf4dcc6db32dd204954592c9af3d0cee25fc50a1d9929462b4f0f656c198",
+      "git_blob": "84a743532fda939bc257c465c9649da4346dfd3b"
     }
   ]
 }
